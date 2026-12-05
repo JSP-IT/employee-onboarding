@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Models;
+
+use App\Casts\DateOnly;
+use App\Enums\PlanStatus;
+use App\Onboarding\Progress;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * An onboarding plan of one employee: stages and tasks copied from templates and adjusted for the person.
+ *
+ * @property int $id
+ * @property string $employee_name
+ * @property int|null $employee_user_id
+ * @property string|null $job_title
+ * @property string|null $team
+ * @property CarbonImmutable $start_date
+ * @property int|null $supervisor_id
+ * @property string|null $welcome_message
+ * @property PlanStatus $status
+ * @property CarbonImmutable|null $completed_at
+ * @property CarbonImmutable|null $archived_at
+ * @property int|null $created_by_id
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ * @property-read User|null $employee
+ * @property-read User|null $supervisor
+ * @property-read User|null $createdBy
+ * @property-read Collection<int, PlanStage> $stages
+ * @property-read Collection<int, PlanTask> $tasks
+ */
+#[Fillable(['employee_name', 'employee_user_id', 'job_title', 'team', 'start_date', 'supervisor_id', 'welcome_message'])]
+class Plan extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'start_date' => DateOnly::class,
+            'status' => PlanStatus::class,
+            'completed_at' => 'immutable_datetime',
+            'archived_at' => 'immutable_datetime',
+        ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'employee_user_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function supervisor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'supervisor_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by_id');
+    }
+
+    /** @return HasMany<PlanStage, $this> */
+    public function stages(): HasMany
+    {
+        return $this->hasMany(PlanStage::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** @return HasMany<PlanTask, $this> */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(PlanTask::class);
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->status === PlanStatus::Archived;
+    }
+
+    public function progress(): Progress
+    {
+        return Progress::of($this->tasks);
+    }
+
+    /**
+     * The plans a user may see: all for administrators, otherwise the plans they supervise and their own plan.
+     *
+     * @param  Builder<Plan>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        if ($user->isAdmin()) {
+            return;
+        }
+        $query->where(fn (Builder $q) => $q->where('supervisor_id', $user->id)->orWhere('employee_user_id', $user->id));
+    }
+
+    /** @param  Builder<Plan>  $query */
+    public function scopeStatus(Builder $query, PlanStatus $status): void
+    {
+        $query->where('status', $status->value);
+    }
+
+    public function nextStagePosition(): int
+    {
+        return (int) $this->stages()->max('position') + 1;
+    }
+}
