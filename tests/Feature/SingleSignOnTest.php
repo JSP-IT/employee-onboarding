@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OidcController;
 use App\Models\User;
 use App\Oidc\InvalidToken;
@@ -10,6 +11,8 @@ use App\Oidc\OidcClient;
 use App\Providers\AppServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Cookie;
@@ -324,7 +327,8 @@ class SingleSignOnTest extends TestCase
         $this->get(route('setup'))->assertNotFound();
         $this->post(route('setup'), ['name' => 'X', 'email' => 'x@example.com', 'password' => 'a long enough password', 'password_confirmation' => 'a long enough password'])
             ->assertNotFound();
-        $this->get(route('login'))->assertOk()
+        $this->get(route('login'))->assertRedirect(route('oidc.login', ['next' => '/']));
+        $this->withCookie(LoginController::AUTO_COOKIE, '1')->get(route('login'))->assertOk()
             ->assertSee('JSP Business Suite')->assertSee('/auth/oidc/login', false)->assertDontSee('name="password"', false)->assertDontSee(__('auth.forgot_hint'));
         $this->assertSame(0, User::query()->count());
 
@@ -351,6 +355,74 @@ class SingleSignOnTest extends TestCase
             ->assertRedirect(route('users.index'));
         $this->assertSame($hash, $user->refresh()->password);
         $this->assertSame(UserRole::Employee, $user->role);
+    }
+
+    public function test_with_single_sign_on_only_the_sign_in_page_goes_straight_to_single_sign_on(): void
+    {
+        $this->enable(localLogin: false);
+
+        $response = $this->get(route('login'))->assertRedirect(route('oidc.login', ['next' => '/']));
+        // The loop guard: short-lived, HttpOnly and sent with the provider's cross-site redirect back.
+        $cookie = $response->getCookie(LoginController::AUTO_COOKIE);
+        $this->assertNotNull($cookie);
+        $this->assertSame('lax', $cookie->getSameSite());
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertSame('/', $cookie->getPath());
+        $this->assertLessThanOrEqual(now()->addMinute()->getTimestamp() + 1, $cookie->getExpiresTime());
+
+        // A page that needs signing in leads through the sign-in page to single sign-on, which returns to that page.
+        $this->get('/plans?status=active')->assertRedirect(route('login'));
+        $this->get(route('login'))->assertRedirect(route('oidc.login', ['next' => '/plans?status=active']));
+        $this->signIn($this->provider->person('sub-1', 'a@example.com', 'employee'), '/plans?status=active')
+            ->assertOk()->assertSee('content="0;url=/plans?status=active"', false);
+
+        // An address that does not stay in the application is not used.
+        auth()->logout();
+        foreach (['//evil.example', 'https://evil.example'] as $intended) {
+            $this->withSession(['url.intended' => $intended])->get(route('login'))->assertRedirect(route('oidc.login', ['next' => '/']));
+        }
+    }
+
+    public function test_with_single_sign_on_only_the_sign_in_page_stays_for_a_message(): void
+    {
+        $this->enable(localLogin: false);
+        $user = $this->employee(['is_active' => false]);
+
+        $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->get(route('login'))->assertOk()->assertSee(__('auth.deactivated'))->assertSee('/auth/oidc/login', false);
+
+        $this->withSession(['errors' => (new ViewErrorBag)->put('default', new MessageBag(['email' => 'Failed.']))])
+            ->get(route('login'))->assertOk()->assertSee('/auth/oidc/login', false);
+    }
+
+    public function test_with_single_sign_on_only_the_sign_in_page_stays_right_after_going_to_single_sign_on(): void
+    {
+        $this->enable(localLogin: false);
+
+        $this->withCookie(LoginController::AUTO_COOKIE, '1')->get(route('login'))
+            ->assertOk()->assertSee(__('sso.button_named', ['name' => 'JSP Business Suite']));
+    }
+
+    public function test_with_single_sign_on_only_the_sign_in_page_stays_after_signing_out(): void
+    {
+        $this->enable(localLogin: false);
+        $this->signIn($this->provider->person('sub-1', 'a@example.com', 'employee'))->assertOk();
+
+        // The provider ends its session too and returns to the start page, so the notice needs a cookie of its own.
+        $response = $this->post(route('logout'));
+        $this->assertStringStartsWith(FakeOidcProvider::ISSUER.'/protocol/openid-connect/logout?', (string) $response->headers->get('Location'));
+        $cookie = $response->getCookie(LoginController::SIGNED_OUT_COOKIE);
+        $this->assertNotNull($cookie);
+        $this->assertSame('lax', $cookie->getSameSite());
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertLessThanOrEqual(now()->addMinutes(5)->getTimestamp() + 1, $cookie->getExpiresTime());
+        $this->assertGuest();
+
+        $this->withCookie($cookie->getName(), (string) $cookie->getValue());
+        $this->get('/')->assertRedirect(route('login'));
+        $page = $this->get(route('login'))->assertOk()
+            ->assertSee(__('auth.signed_out'))->assertSee(__('sso.button_named', ['name' => 'JSP Business Suite']));
+        $this->assertTrue($page->getCookie(LoginController::SIGNED_OUT_COOKIE, false)?->isCleared());
     }
 
     public function test_with_both_ways_the_sign_in_page_offers_both_and_the_header_links_to_the_suite(): void

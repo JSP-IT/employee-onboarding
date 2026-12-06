@@ -15,7 +15,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
-> **Status: v0.2.0.** Adds single sign-on (OpenID Connect) and [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite) integration. See the [changelog](CHANGELOG.md).
+> **Status: v0.2.1.** With single sign-on only, the sign-in page goes straight to single sign-on. See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -111,7 +111,7 @@ Use another host port with `HTTP_PORT=8090 docker compose up -d`. Put the applic
 terminates HTTPS when it is reachable from other machines, and set `TRUSTED_PROXIES` to the proxy's address.
 
 Ready-made images for `linux/amd64` and `linux/arm64` are published with each release as
-`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.2.0`, or `0.2` for the latest 0.2 release).
+`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.2.1`, or `0.2` for the latest 0.2 release).
 
 ### Sample data
 
@@ -142,13 +142,13 @@ run `docker compose down -v`, which **deletes all data**.
 Requirements: PHP 8.4 or 8.5 with the `intl`, `pdo_sqlite` (or `pdo_pgsql`), `mbstring` and `zlib` extensions, and
 a web server that runs PHP (Apache, nginx with PHP-FPM, Caddy).
 
-1. Download `employee-onboarding-v0.2.0.tar.gz` (or `.zip`) from the
+1. Download `employee-onboarding-v0.2.1.tar.gz` (or `.zip`) from the
    [releases](https://github.com/JSP-IT/employee-onboarding/releases) and check it against `SHA256SUMS`. The archive
    contains the PHP dependencies and the built assets.
 2. Extract it and prepare the application:
 
    ```bash
-   cd employee-onboarding-v0.2.0
+   cd employee-onboarding-v0.2.1
    cp .env.example .env            # then edit APP_URL, APP_ENV=production, APP_DEBUG=false
    php artisan key:generate
    touch database/database.sqlite
@@ -236,8 +236,10 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   Onboarding stays out.
 - **Single sign-on only.** With `AUTH_LOCAL_LOGIN=false` there is no password sign-in and no first-run setup:
   people, passwords and roles are managed at the provider. The first person with the `admin` role administers
-  Employee Onboarding.
-- **Signing out** also ends the session at the provider.
+  Employee Onboarding. The sign-in page then goes straight to single sign-on, so a person already signed in to the
+  provider gets in without a click. It stays, with its button, when it has a message to show, after signing out and
+  if it sent the browser to single sign-on less than a minute ago.
+- **Signing out** also ends the session at the provider, which returns to the sign-in page with a notice.
 - **Suite summary.** `GET /api/suite/summary` answers the suite dashboard with the person's open and overdue tasks,
   and for supervisors and administrators the overdue tasks and the onboardings in progress that they can see; for
   employees, the tasks waiting for their confirmation. It accepts only the provider's access tokens whose audience
