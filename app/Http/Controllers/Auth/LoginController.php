@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Oidc\OidcClient;
+use App\Oidc\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,7 +22,8 @@ class LoginController extends Controller
 
     public function show(): View|RedirectResponse
     {
-        if (User::query()->doesntExist()) {
+        // Without password sign-in there is no first-run setup: the first person with the admin role administers.
+        if (Settings::localLogin() && User::query()->doesntExist()) {
             return redirect()->route('setup');
         }
 
@@ -29,6 +32,7 @@ class LoginController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless(Settings::localLogin(), 404);
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'max:200'],
@@ -39,7 +43,8 @@ class LoginController extends Controller
             return back()->withErrors(['email' => __('auth.failed')])->onlyInput('email');
         }
 
-        // Always check a hash, so that the response time does not reveal whether the account exists.
+        // Always check a hash, so that the response time does not reveal whether the account exists. Users created by
+        // single sign-on have no password, so no password is valid for them.
         $valid = Hash::check($credentials['password'], $user->password ?? Hash::make(Str::random(32)));
         if ($user === null || ! $valid || ! $user->is_active) {
             if ($user !== null && ! $valid) {
@@ -55,7 +60,7 @@ class LoginController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
         $user->forceFill(['failed_logins' => 0, 'locked_until' => null, 'last_login_at' => now()]);
-        if (Hash::needsRehash($user->password)) {
+        if (Hash::needsRehash((string) $user->password)) {
             $user->password = $credentials['password'];
         }
         $user->save();
@@ -63,13 +68,22 @@ class LoginController extends Controller
         return redirect()->intended(route('dashboard'));
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, OidcClient $oidc): RedirectResponse
     {
         $locale = app()->getLocale();
+        $idToken = $request->session()->get(OidcController::SESSION_ID_TOKEN);
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         $request->session()->put('locale', $locale);
+
+        // A single sign-on session also ends at the provider, which then returns to the start page.
+        if (Settings::enabled() && is_string($idToken) && $idToken !== '') {
+            $url = $oidc->logoutUrl($idToken);
+            if ($url !== null) {
+                return redirect()->away($url);
+            }
+        }
 
         return redirect()->route('login')->with('status', __('auth.signed_out'));
     }

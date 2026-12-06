@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Oidc\InvalidToken;
+use App\Oidc\LinkingRefused;
+use App\Oidc\OidcClient;
+use App\Oidc\PendingSignIn;
+use App\Oidc\ProviderUnavailable;
+use App\Oidc\Settings;
+use App\Oidc\UserLinker;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response as BaseResponse;
+
+/** Single sign-on with the authorization code flow, PKCE, state and nonce (JSP Business Suite integration contract 1). */
+class OidcController extends Controller
+{
+    /** Session key of the ID token, kept for signing out at the provider. */
+    public const SESSION_ID_TOKEN = 'oidc_id_token';
+
+    /** GET /auth/oidc/login?next=/path starts single sign-on. */
+    public function login(Request $request, OidcClient $oidc): BaseResponse
+    {
+        abort_unless(Settings::enabled(), 404);
+
+        $next = self::localPath($request->query('next'));
+        if ($next === null && is_string($intended = $request->session()->pull('url.intended'))) {
+            // The page the person tried to open before they were sent to the sign-in page.
+            $parts = parse_url($intended);
+            $next = self::localPath(($parts['path'] ?? '/').(isset($parts['query']) ? '?'.$parts['query'] : ''));
+        }
+        $pending = PendingSignIn::begin($next ?? '/');
+
+        try {
+            $url = $oidc->authorizationUrl($pending->state, $pending->nonce, $pending->verifier);
+        } catch (ProviderUnavailable $e) {
+            Log::warning('Single sign-on provider is not reachable.', ['error' => $e->getMessage()]);
+
+            return $this->failure('unavailable', 503);
+        }
+
+        return redirect()->away($url)->withCookie($pending->cookie($request));
+    }
+
+    /** GET /auth/oidc/callback finishes single sign-on and starts the normal session. */
+    public function callback(Request $request, OidcClient $oidc, UserLinker $linker): BaseResponse
+    {
+        abort_unless(Settings::enabled(), 404);
+
+        $pending = PendingSignIn::fromRequest($request);
+        $forget = PendingSignIn::forget($request);
+        $state = $request->query('state');
+        // Each state works once, within 10 minutes, and only in the browser that started the sign-in.
+        if ($pending === null || ! is_string($state) || ! hash_equals($pending->state, $state)
+            || ! Cache::add('oidc.state.'.hash('sha256', $state), true, PendingSignIn::TTL_SECONDS)) {
+            return $this->failure('failed', 400)->withCookie($forget);
+        }
+        $code = $request->query('code');
+        if ($request->query('error') !== null || ! is_string($code) || $code === '') {
+            Log::info('Single sign-on was refused by the provider.', ['error' => $request->query('error')]);
+
+            return $this->failure('failed', 400)->withCookie($forget);
+        }
+
+        try {
+            [$claims, $idToken] = $oidc->exchangeCode($code, $pending->verifier, $pending->nonce);
+        } catch (ProviderUnavailable $e) {
+            Log::warning('Single sign-on provider is not reachable.', ['error' => $e->getMessage()]);
+
+            return $this->failure('unavailable', 503)->withCookie($forget);
+        } catch (InvalidToken $e) {
+            Log::warning('Single sign-on failed.', ['error' => $e->getMessage()]);
+
+            return $this->failure('failed', 400)->withCookie($forget);
+        }
+
+        $role = UserRole::fromProviderRoles($claims->roles);
+        if ($role === null) {
+            return $this->failure('no_access', 403)->withCookie($forget);
+        }
+        try {
+            $user = $linker->link($claims, $role);
+        } catch (LinkingRefused $e) {
+            Log::warning('Single sign-on could not be linked to a user.', ['reason' => $e->reason]);
+
+            return $this->failure($e->reason, 403)->withCookie($forget);
+        }
+        if (! $user->is_active) {
+            return $this->failure('inactive', 403)->withCookie($forget);
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+        $request->session()->put(self::SESSION_ID_TOKEN, $idToken);
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        // The session cookie is SameSite=Strict. Browsers may leave it out of a redirect that continues the provider's
+        // cross-site navigation, so a page of our own moves on to the target: that is a same-site navigation.
+        return response()->view('auth.oidc-continue', ['next' => $pending->next])->withCookie($forget);
+    }
+
+    /** A local path (a single leading slash), or null. */
+    public static function localPath(mixed $value): ?string
+    {
+        if (! is_string($value) || ! str_starts_with($value, '/') || str_starts_with($value, '//')
+            || str_starts_with($value, '/\\') || strlen($value) > 2000 || preg_match('/[\x00-\x1F\x7F]/', $value) === 1) {
+            return null;
+        }
+
+        return $value;
+    }
+
+    private function failure(string $reason, int $status): Response
+    {
+        return response()->view('auth.oidc-error', ['message' => __('sso.'.$reason)], $status);
+    }
+}

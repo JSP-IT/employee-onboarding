@@ -63,6 +63,7 @@ final class PersonalData
                 'role' => $user->role->value,
                 'language' => $user->locale,
                 'active' => $user->is_active,
+                'single_sign_on_subject' => $user->oidc_subject,
                 'last_login_at' => self::time($user->last_login_at),
                 'created_at' => self::time($user->created_at),
             ],

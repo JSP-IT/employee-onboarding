@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Oidc\Settings;
 use App\Onboarding\PersonalData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -32,6 +33,8 @@ class AccountController extends Controller
 
     public function password(Request $request): RedirectResponse
     {
+        // Without password sign-in, and for users created by single sign-on, passwords are managed at the provider.
+        abort_unless(Settings::localLogin() && $request->user()->hasPassword(), 404);
         $data = $request->validate([
             'current_password' => ['required', 'string', 'current_password'],
             'password' => ['required', 'string', 'confirmed', Password::defaults(), 'different:current_password'],

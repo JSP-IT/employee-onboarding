@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Models\User;
+use App\Oidc\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,11 +15,15 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
-/** First-run setup: creates the first administrator. Available only while there are no users. */
+/**
+ * First-run setup: creates the first administrator. Available only while there are no users, and not at all without
+ * password sign-in (AUTH_LOCAL_LOGIN=false): then the first person with the admin role administers the application.
+ */
 class SetupController extends Controller
 {
     public function show(): View|RedirectResponse
     {
+        abort_unless(Settings::localLogin(), 404);
         if (User::query()->exists()) {
             return redirect()->route('login');
         }
@@ -28,6 +33,7 @@ class SetupController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless(Settings::localLogin(), 404);
         $data = $request->validate([
             'organization_name' => ['nullable', 'string', 'max:200'],
             'name' => ['required', 'string', 'max:100'],

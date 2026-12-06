@@ -17,6 +17,8 @@ use Illuminate\Notifications\Notifiable;
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property string|null $password Null for users created by single sign-on: they cannot sign in with a password.
+ * @property string|null $oidc_subject The single sign-on subject of a linked user.
  * @property UserRole $role
  * @property string|null $locale
  * @property bool $is_active
@@ -54,6 +56,18 @@ class User extends Authenticatable
     public function canSupervise(): bool
     {
         return $this->role->canSupervise();
+    }
+
+    /** Whether the user can sign in with a password. Users created by single sign-on cannot. */
+    public function hasPassword(): bool
+    {
+        return $this->password !== null && $this->password !== '';
+    }
+
+    /** Whether the user is linked to a single sign-on account. */
+    public function usesSingleSignOn(): bool
+    {
+        return $this->oidc_subject !== null;
     }
 
     /** @return HasMany<Plan, $this> */

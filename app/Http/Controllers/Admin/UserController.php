@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PlanTask;
 use App\Models\TemplateTask;
 use App\Models\User;
+use App\Oidc\Settings;
 use App\Onboarding\PersonalData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -28,11 +29,15 @@ class UserController extends Controller
 
     public function create(): View
     {
+        // Without password sign-in, people are added at the single sign-on provider.
+        abort_unless(Settings::localLogin(), 404);
+
         return view('admin.users.form', ['user' => new User(['role' => UserRole::Employee, 'locale' => app()->getLocale(), 'is_active' => true])]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless(Settings::localLogin(), 404);
         $data = $this->validated($request);
         $data['password'] = $request->validate(['password' => ['required', 'string', Password::defaults()]])['password'];
         User::query()->create($data);
@@ -51,7 +56,10 @@ class UserController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         $data = $this->validated($request, $user);
-        $newPassword = $request->validate(['password' => ['nullable', 'string', Password::defaults()]])['password'] ?? null;
+        // Without password sign-in, passwords are managed at the single sign-on provider.
+        $newPassword = Settings::localLogin()
+            ? $request->validate(['password' => ['nullable', 'string', Password::defaults()]])['password'] ?? null
+            : null;
 
         if ($user->is($request->user()) && ! $data['is_active']) {
             throw ValidationException::withMessages(['is_active' => __('admin.users.cannot_deactivate_self')]);
@@ -66,7 +74,8 @@ class UserController extends Controller
             }
             $user->save();
 
-            // The admin rows are locked and counted here, because PostgreSQL cannot lock an aggregate query.
+            // The admin rows are locked and counted here, because PostgreSQL cannot lock an aggregate query. Roles that
+            // come from single sign-on are not checked: the provider decides them.
             $activeAdmins = count(User::query()->where('role', UserRole::Admin->value)->where('is_active', true)->lockForUpdate()->pluck('id')->all());
             if ($activeAdmins === 0) {
                 throw ValidationException::withMessages(['role' => __('admin.users.last_admin')]);

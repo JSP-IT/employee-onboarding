@@ -29,6 +29,9 @@
     @endphp
     <header class="bg-brand-900 text-white">
         <div class="container-page flex h-16 items-center gap-4">
+            @if (\App\Oidc\Settings::suiteUrl() !== '')
+                <a href="{{ \App\Oidc\Settings::suiteUrl() }}/" class="nav-link whitespace-nowrap text-sm"><span aria-hidden="true">←</span> {{ __('sso.suite_link') }}</a>
+            @endif
             <a href="{{ route('dashboard') }}" class="flex items-center gap-2 font-semibold text-white no-underline hover:no-underline">
                 <x-logo class="h-7 w-7" />
                 <span>{{ __('app.name') }}</span>
