@@ -286,7 +286,35 @@ final class OidcClient
 
     private function http(): PendingRequest
     {
-        return Http::acceptJson()->timeout(self::TIMEOUT)->connectTimeout(5);
+        $request = Http::acceptJson()->timeout(self::TIMEOUT)->connectTimeout(5);
+        $resolve = self::localhostResolve(Settings::issuer(), gethostbyname(...));
+
+        return $resolve === null ? $request : $request->withOptions(['curl' => [CURLOPT_RESOLVE => [$resolve]]]);
+    }
+
+    /**
+     * curl answers every *.localhost name with the loopback address itself (RFC 6761) and never asks the system
+     * resolver. Inside a container network, such as the one of JSP Business Suite on a local computer, the provider's
+     * *.localhost name leads to a reverse proxy instead: this returns the system resolver's address for curl
+     * ("host:port:address"), or null when the issuer is not a *.localhost name or the system resolver has no other
+     * answer.
+     *
+     * @param  callable(string): string  $resolve  gethostbyname()
+     */
+    public static function localhostResolve(string $issuer, callable $resolve): ?string
+    {
+        $parts = parse_url($issuer);
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        if (! str_ends_with($host, '.localhost')) {
+            return null;
+        }
+        $address = $resolve($host);
+        if ($address === $host || str_starts_with($address, '127.') || filter_var($address, FILTER_VALIDATE_IP) === false) {
+            return null;
+        }
+        $port = $parts['port'] ?? (($parts['scheme'] ?? '') === 'https' ? 443 : 80);
+
+        return "{$host}:{$port}:{$address}";
     }
 
     private function cacheKey(string $name): string

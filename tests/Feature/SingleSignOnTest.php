@@ -75,6 +75,19 @@ class SingleSignOnTest extends TestCase
         $this->fail('No pending sign-in cookie.');
     }
 
+    public function test_a_localhost_issuer_is_reached_through_the_system_resolver(): void
+    {
+        $resolve = fn (string $host): string => $host === 'auth.localhost' ? '172.20.0.2' : $host;
+
+        $this->assertSame('auth.localhost:8480:172.20.0.2', OidcClient::localhostResolve('http://auth.localhost:8480/realms/jsp-suite', $resolve));
+        $this->assertSame('auth.localhost:443:172.20.0.2', OidcClient::localhostResolve('https://AUTH.localhost/realms/x', $resolve));
+        $this->assertSame('auth.localhost:80:172.20.0.2', OidcClient::localhostResolve('http://auth.localhost/realms/x', $resolve));
+        // Not a *.localhost name, no answer from the system resolver, or the loopback address: curl decides itself.
+        $this->assertNull(OidcClient::localhostResolve('https://auth.example.com/realms/x', $resolve));
+        $this->assertNull(OidcClient::localhostResolve('http://other.localhost:8480/realms/x', $resolve));
+        $this->assertNull(OidcClient::localhostResolve('http://auth.localhost/realms/x', fn (string $host): string => '127.0.0.1'));
+    }
+
     public function test_provider_roles_map_to_the_most_privileged_known_role(): void
     {
         $this->assertNull(UserRole::fromProviderRoles([]));
