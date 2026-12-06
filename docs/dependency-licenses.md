@@ -1,7 +1,7 @@
 # Dependency licences
 
 Employee Onboarding is released under the [MIT licence](../LICENSE). This page records the licence review of its
-dependencies for v0.1.0. `scripts/check-licenses.php` checks every locked package in `composer.lock` and
+dependencies for v0.2.0. `scripts/check-licenses.php` checks every locked package in `composer.lock` and
 `package-lock.json` against the allowed list in CI, so a new dependency with another licence fails the build.
 
 ## Allowed licences
@@ -16,6 +16,7 @@ used under one of the allowed ones.
 | --- | --- | --- |
 | laravel/framework | 13.45 | MIT |
 | laravel/tinker | 3.2 | MIT |
+| firebase/php-jwt | 7.2 | BSD-3-Clause |
 
 Their PHP dependencies (Symfony components, Carbon, Monolog, Guzzle, league/commonmark, nette/utils and others) are
 under MIT, BSD-3-Clause or Apache-2.0. `nette/schema` and `nette/utils` are offered under BSD-3-Clause or GPL-2.0/3.0

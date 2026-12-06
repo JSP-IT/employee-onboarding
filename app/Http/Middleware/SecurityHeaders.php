@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Oidc\Settings;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -17,6 +18,8 @@ class SecurityHeaders
         // address is allowed as well.
         $dev = Vite::isRunningHot() ? ' '.rtrim((string) file_get_contents(public_path('hot'))) : '';
         $devSocket = $dev === '' ? '' : ' '.preg_replace('#^http#', 'ws', trim($dev));
+        // Signing out redirects the sign-out form to the single sign-on provider.
+        $formTargets = Settings::enabled() && Settings::issuerOrigin() !== '' ? ' '.Settings::issuerOrigin() : '';
         $response->headers->set('Content-Security-Policy', implode('; ', [
             "default-src 'self'",
             "script-src 'self'{$dev}",
@@ -26,7 +29,7 @@ class SecurityHeaders
             "connect-src 'self'{$dev}{$devSocket}",
             "object-src 'none'",
             "base-uri 'self'",
-            "form-action 'self'",
+            "form-action 'self'{$formTargets}",
             "frame-ancestors 'none'",
         ]));
         $response->headers->set('X-Content-Type-Options', 'nosniff');

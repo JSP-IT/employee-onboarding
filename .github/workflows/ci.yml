@@ -116,7 +116,7 @@ jobs:
   docker:
     name: Docker image
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -146,3 +146,17 @@ jobs:
           first=$(docker run --rm -v eo-data:/data --entrypoint cat employee-onboarding:ci /data/app_key)
           docker run --rm -v eo-data:/data employee-onboarding:ci true
           test "$first" = "$(docker run --rm -v eo-data:/data --entrypoint cat employee-onboarding:ci /data/app_key)"
+      - name: Single sign-on settings that cannot work stop the start
+        run: |
+          if docker run --rm -e AUTH_LOCAL_LOGIN=false employee-onboarding:ci true; then
+            echo "::error::AUTH_LOCAL_LOGIN=false without OIDC_ISSUER was accepted"
+            exit 1
+          fi
+      # The PHP extensions are compiled in the image, so the arm64 image is built with QEMU emulation.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - name: Build the arm64 image as the release does
+        run: |
+          docker buildx create --name ci --use
+          docker buildx build --platform linux/arm64 .

@@ -1,7 +1,11 @@
 <x-app-layout :title="__('app.nav.users')">
     <x-page-header :title="__('admin.users.title')" :subtitle="__('admin.users.subtitle')">
         <x-slot:actions>
-            <a href="{{ route('users.create') }}" class="btn btn-primary"><span aria-hidden="true">+</span> {{ __('admin.users.new') }}</a>
+            @if (\App\Oidc\Settings::localLogin())
+                <a href="{{ route('users.create') }}" class="btn btn-primary"><span aria-hidden="true">+</span> {{ __('admin.users.new') }}</a>
+            @else
+                <p class="text-sm text-slate-600">{{ __('sso.users_managed') }}</p>
+            @endif
         </x-slot:actions>
     </x-page-header>
     <div class="card overflow-x-auto">

@@ -15,7 +15,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
-> **Status: v0.1.0.** First release. See the [changelog](CHANGELOG.md).
+> **Status: v0.2.0.** Adds single sign-on (OpenID Connect) and [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite) integration. See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -24,6 +24,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 - [Quick start](#quick-start)
 - [Usage](#usage)
 - [Roles](#roles)
+- [Single sign-on and JSP Business Suite](#single-sign-on-and-jsp-business-suite)
 - [Onboarding examples](#onboarding-examples)
 - [How deadlines are calculated](#how-deadlines-are-calculated)
 - [Privacy considerations](#privacy-considerations)
@@ -62,6 +63,8 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 - **Personal data**: administrators can export everything about a person as JSON and delete it; every user can
   download their own data.
 - **Finnish and English** user interface and PDF reports; each user chooses their language.
+- **Single sign-on** (optional) with Keycloak, Microsoft Entra ID or any other OpenID Connect provider, and a summary
+  for the [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard.
 - **Self-hosted**: one Docker image (web application and scheduler), SQLite by default, PostgreSQL supported.
 
 ## Screenshots
@@ -107,6 +110,9 @@ SESSION_SECURE_COOKIE=true
 Use another host port with `HTTP_PORT=8090 docker compose up -d`. Put the application behind a reverse proxy that
 terminates HTTPS when it is reachable from other machines, and set `TRUSTED_PROXIES` to the proxy's address.
 
+Ready-made images for `linux/amd64` and `linux/arm64` are published with each release as
+`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.2.0`, or `0.2` for the latest 0.2 release).
+
 ### Sample data
 
 To try the application with fictional data, start it with `SEED_DEMO_DATA=true`:
@@ -136,13 +142,13 @@ run `docker compose down -v`, which **deletes all data**.
 Requirements: PHP 8.4 or 8.5 with the `intl`, `pdo_sqlite` (or `pdo_pgsql`), `mbstring` and `zlib` extensions, and
 a web server that runs PHP (Apache, nginx with PHP-FPM, Caddy).
 
-1. Download `employee-onboarding-v0.1.0.tar.gz` (or `.zip`) from the
+1. Download `employee-onboarding-v0.2.0.tar.gz` (or `.zip`) from the
    [releases](https://github.com/JSP-IT/employee-onboarding/releases) and check it against `SHA256SUMS`. The archive
    contains the PHP dependencies and the built assets.
 2. Extract it and prepare the application:
 
    ```bash
-   cd employee-onboarding-v0.1.0
+   cd employee-onboarding-v0.2.0
    cp .env.example .env            # then edit APP_URL, APP_ENV=production, APP_DEBUG=false
    php artisan key:generate
    touch database/database.sqlite
@@ -203,7 +209,40 @@ php artisan serve                  # http://localhost:8000
 - **Confirmation**: only the employee confirms their own tasks. If the employee has no account, the supervisor
   records the confirmation on their behalf (for example after a signed paper form). When the employee completes a
   task that needs confirmation, the completion is also the confirmation.
-- The last active administrator cannot be demoted, deactivated or deleted.
+- The last active administrator cannot be demoted, deactivated or deleted in the user administration (roles that
+  come from single sign-on are applied as they are).
+
+## Single sign-on and JSP Business Suite
+
+Employee Onboarding can sign people in through an OpenID Connect provider such as Keycloak, Microsoft Entra ID or
+any other standard provider. In [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite) this is set up
+for you: one sign-in for all the suite's apps, and the suite dashboard shows Employee Onboarding's numbers.
+
+Register Employee Onboarding at the provider as a confidential client with:
+
+- redirect URI `APP_URL/auth/oidc/callback`, post-logout redirect URI `APP_URL/`;
+- PKCE (`S256`) and the scopes `openid profile email`;
+- the person's roles for the client in the claim `resource_access.<client id>.roles` (Keycloak's client roles):
+  `employee`, `supervisor` or `admin`. With several roles the most privileged one counts.
+
+Then set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` and `APP_URL` (see [Configuration](#configuration)).
+The sign-in page gets a single sign-on button. Behind the suite's reverse proxy, set `TRUSTED_PROXIES=*` and
+`SESSION_SECURE_COOKIE=true`.
+
+- **People and roles.** At each sign-in Employee Onboarding finds the person's user by the provider's subject, or
+  links an existing user with the same email address if the provider has verified it, or creates a new user without
+  a password. The name, email address and role come from the provider at every sign-in, so plans and tasks stay
+  with the same user. A person without any of the three roles gets no access. A user deactivated in Employee
+  Onboarding stays out.
+- **Single sign-on only.** With `AUTH_LOCAL_LOGIN=false` there is no password sign-in and no first-run setup:
+  people, passwords and roles are managed at the provider. The first person with the `admin` role administers
+  Employee Onboarding.
+- **Signing out** also ends the session at the provider.
+- **Suite summary.** `GET /api/suite/summary` answers the suite dashboard with the person's open and overdue tasks,
+  and for supervisors and administrators the overdue tasks and the onboardings in progress that they can see; for
+  employees, the tasks waiting for their confirmation. It accepts only the provider's access tokens whose audience
+  includes Employee Onboarding's client. See the suite's
+  [integration contract](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/integration.md).
 
 ## Onboarding examples
 
@@ -256,7 +295,8 @@ visible only to those who need it, and deletable:
   supervised move to another supervisor, their tasks move to the plan's supervisor, their sessions end, and
   completion records keep the date but no longer show who completed the task.
 - **No third parties**: no email, analytics, external fonts, CDNs or other services. Everything stays in your
-  database.
+  database. With single sign-on, the provider you configure tells the application each person's name, email address
+  and role at sign-in.
 - **Logs**: the application log contains errors, not plan contents.
 
 As the controller of the personal data, your organisation decides the retention period and tells its employees how
@@ -280,6 +320,12 @@ All settings are environment variables (or `.env` lines). The most important one
 | `SEED_DEMO_DATA` | `false` | Docker: add the sample data to an empty database at start-up. |
 | `RUN_MIGRATIONS` | `true` | Docker: run database migrations at start-up. |
 | `HTTP_PORT` | `8080` | Compose: host port of the application. |
+| `OIDC_ISSUER` | *(none)* | Single sign-on provider, for example `https://auth.example.com/realms/jsp-suite`. Turns single sign-on on; the redirect addresses are built from `APP_URL`. See [Single sign-on](#single-sign-on-and-jsp-business-suite). |
+| `OIDC_CLIENT_ID` | `employee-onboarding` | The application's client id at the provider. |
+| `OIDC_CLIENT_SECRET` | *(none)* | The client secret (or `OIDC_CLIENT_SECRET_FILE` with the path of a file that holds it). |
+| `OIDC_PROVIDER_NAME` | *(none)* | Name on the sign-in button, for example `JSP Business Suite`. |
+| `AUTH_LOCAL_LOGIN` | `true` | `false` turns off password sign-in, first-run setup and user and password management when single sign-on is on. |
+| `SUITE_URL` | *(none)* | Address of the JSP Business Suite dashboard, linked from the header. |
 
 Organisation name, the due-soon days and the retention period are changed in **Settings**.
 
@@ -318,6 +364,7 @@ app/
   Onboarding/       deadlines, plan builder, completion rules, progress, data export
   Reports/          PDF writer and completion report
   Http/Controllers/ pages and actions        Policies/ permissions
+  Oidc/             single sign-on (OpenID Connect) and the JSP Business Suite summary
   Models/ Enums/ Support/ Console/Commands/
 lang/fi, lang/en    translations
 resources/views     Blade templates          resources/css, resources/js
@@ -326,6 +373,9 @@ tests/Unit          deadlines, progress, PDF tests/Feature  pages, permissions, 
 
 ## Security
 
+- Single sign-on uses the authorization code flow with PKCE, `state` and `nonce`; ID tokens are checked for their
+  signature, issuer, audience, expiry and nonce. The summary endpoint accepts only signed access tokens for the
+  application's client.
 - Sign-in with email and password (bcrypt, at least 10 characters). Five failed attempts lock the account for 15
   minutes, sign-in is rate limited, and the error message does not reveal whether an account exists.
 - Encrypted, `HttpOnly`, `SameSite=Strict` session cookies (`Secure` with `SESSION_SECURE_COOKIE=true`); sessions
@@ -336,7 +386,8 @@ tests/Unit          deadlines, progress, PDF tests/Feature  pages, permissions, 
   `http` or `https` and open with `rel="noopener noreferrer"`.
 - Strict Content Security Policy without inline scripts or styles, `X-Frame-Options: DENY`, `nosniff` and a
   same-origin referrer policy. Pages, reports and exports with personal data are not cached.
-- No external services, CDNs, fonts or telemetry.
+- No external services, CDNs, fonts or telemetry. The only outgoing connections go to the single sign-on provider
+  you configure.
 
 See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
 

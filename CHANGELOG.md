@@ -6,6 +6,31 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
+Single sign-on and JSP Business Suite integration.
+
+### Added
+
+- Single sign-on with any OpenID Connect provider (`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`): the
+  authorization code flow with PKCE, a single sign-on button on the sign-in page and sign-out at the provider. People
+  are linked to users by the provider's subject or by a verified email address, or created at their first
+  sign-in, and get their role (`employee`, `supervisor` or `admin`) from the provider's client roles.
+- `AUTH_LOCAL_LOGIN=false` for single sign-on only: no password sign-in, password changes, first-run setup or adding
+  users in the application.
+- `GET /api/suite/summary` for the JSP Business Suite dashboard: the person's open and overdue tasks, and the
+  overdue tasks and onboardings in progress that a supervisor or administrator can see (for employees, the tasks
+  waiting for their confirmation), with the person's own permissions.
+- `SUITE_URL` shows a link back to the suite dashboard.
+- Container images for `linux/amd64` and `linux/arm64` on GitHub Container Registry
+  (`ghcr.io/jsp-it/employee-onboarding`).
+
+### Changed
+
+- The users table gets a column for the single sign-on subject, and the password of users created by single
+  sign-on is empty (migration applied automatically). The personal-data export includes the subject.
+- The Docker image builds its front-end assets and PHP dependencies on the build machine's platform.
+
 ## [0.1.0] - 2026-12-05
 
 First release.
@@ -35,5 +60,6 @@ First release.
 - Docker image and Compose setup with a scheduler service; SQLite by default, PostgreSQL supported.
 - Sample data with five example templates (`SEED_DEMO_DATA=true` or `php artisan db:seed`).
 
-[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JSP-IT/employee-onboarding/releases/tag/v0.1.0

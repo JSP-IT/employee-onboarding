@@ -1,7 +1,10 @@
 # syntax=docker/dockerfile:1
 
+# The asset and dependency stages produce the same files on every architecture, so they run on the build machine's
+# platform. Only the application stage is built per architecture (emulated for a multi-arch image).
+
 # --- Front-end assets -------------------------------------------------------
-FROM node:24-alpine AS assets
+FROM --platform=$BUILDPLATFORM node:24-alpine AS assets
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -12,7 +15,7 @@ COPY app ./app
 RUN npm run build
 
 # --- PHP dependencies (the platform is checked in the application stage) -----
-FROM composer:2 AS vendor
+FROM --platform=$BUILDPLATFORM composer:2 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader --ignore-platform-reqs

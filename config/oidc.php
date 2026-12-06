@@ -1,0 +1,40 @@
+<?php
+
+/*
+| Single sign-on through an OpenID Connect provider, such as the Keycloak of JSP Business Suite (integration
+| contract 1). Single sign-on is on when OIDC_ISSUER is set. The redirect URIs are built from APP_URL:
+| APP_URL/auth/oidc/callback after sign-in and APP_URL/ after sign-out.
+*/
+
+$secret = (string) env('OIDC_CLIENT_SECRET', '');
+$secretFile = (string) env('OIDC_CLIENT_SECRET_FILE', '');
+if ($secret === '' && $secretFile !== '' && is_readable($secretFile)) {
+    $secret = trim((string) file_get_contents($secretFile));
+}
+
+return [
+    // Issuer URL, e.g. https://auth.example.com/realms/jsp-suite. Empty turns single sign-on off.
+    'issuer' => rtrim(trim((string) env('OIDC_ISSUER', '')), '/'),
+
+    // The application's client id at the provider.
+    'client_id' => (string) env('OIDC_CLIENT_ID', 'employee-onboarding'),
+
+    // Client secret (confidential client), from OIDC_CLIENT_SECRET or the file named by OIDC_CLIENT_SECRET_FILE.
+    'client_secret' => $secret,
+
+    // Set when OIDC_CLIENT_SECRET_FILE names a file that cannot be read, so that the start-up check can say so.
+    'client_secret_file_missing' => $secret === '' && $secretFile !== '' && ! is_readable($secretFile) ? $secretFile : null,
+
+    // Name on the sign-in button, e.g. "JSP Business Suite". Empty shows a translated "single sign-on".
+    'provider_name' => trim((string) env('OIDC_PROVIDER_NAME', '')),
+
+    // false: no password sign-in, first-run setup or password management; people are managed at the provider.
+    // Needs OIDC_ISSUER.
+    'local_login' => (bool) env('AUTH_LOCAL_LOGIN', true),
+
+    // Address of the JSP Business Suite dashboard, linked from the header. Empty hides the link.
+    'suite_url' => rtrim(trim((string) env('SUITE_URL', '')), '/'),
+
+    // Seconds that the provider's discovery document and signing keys are cached.
+    'cache_seconds' => 300,
+];

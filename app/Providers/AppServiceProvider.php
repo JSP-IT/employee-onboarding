@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Oidc\Settings;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,6 +26,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Single sign-on settings that cannot work stop the application at start-up instead of failing later.
+        $problems = Settings::problems();
+        if ($problems !== []) {
+            throw new RuntimeException('Configuration error: '.implode(' ', $problems));
+        }
+
         Date::use(CarbonImmutable::class);
         Model::shouldBeStrict(! $this->app->isProduction());
 
