@@ -1,0 +1,148 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Verification only. This workflow never publishes or deploys anything.
+jobs:
+  checks:
+    name: Lint, analyse and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.5"
+          extensions: intl, pdo_sqlite, pdo_pgsql
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: composer validate --strict
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+      - name: Code style (Pint)
+        run: vendor/bin/pint --test
+      - name: Static analysis (Larastan)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Known vulnerabilities
+        run: |
+          composer audit --locked
+          npm audit --audit-level=high
+      - name: Dependency licences
+        run: php scripts/check-licenses.php
+      - name: Changelog and release notes exist for the version
+        run: |
+          version=$(cat VERSION)
+          test -f ".github/release-notes-v$version.md" || { echo "::error::.github/release-notes-v$version.md is missing"; exit 1; }
+          grep -q "## \[$version\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no entry for $version"; exit 1; }
+
+  test:
+    name: Tests (PHP ${{ matrix.php }}, ${{ matrix.database }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: "8.4"
+            database: sqlite
+          - php: "8.5"
+            database: sqlite
+          - php: "8.5"
+            database: pgsql
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: employee_onboarding
+          POSTGRES_PASSWORD: employee_onboarding
+          POSTGRES_DB: employee_onboarding_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U employee_onboarding -d employee_onboarding_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: intl, pdo_sqlite, pdo_pgsql
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+      - name: Use PostgreSQL
+        if: matrix.database == 'pgsql'
+        run: |
+          {
+            echo "DB_CONNECTION=pgsql"
+            echo "DB_HOST=127.0.0.1"
+            echo "DB_PORT=5432"
+            echo "DB_DATABASE=employee_onboarding_test"
+            echo "DB_USERNAME=employee_onboarding"
+            echo "DB_PASSWORD=employee_onboarding"
+          } >> "$GITHUB_ENV"
+      - run: vendor/bin/phpunit
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build -t employee-onboarding:ci .
+      - name: Smoke test
+        run: |
+          docker run -d --name eo -p 8080:8080 -e SEED_DEMO_DATA=true employee-onboarding:ci
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/up > /dev/null; then break; fi
+            sleep 1
+          done
+          docker logs eo
+          # With the demo data there are users, so visitors see the sign-in page.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/login)" = "200"
+          test "$(curl -s -o /dev/null -w '%{redirect_url}' http://127.0.0.1:8080/)" = "http://127.0.0.1:8080/login"
+          curl -sI http://127.0.0.1:8080/login | grep -i "^content-security-policy:"
+          test "$(docker exec eo id -u)" != "0"
+          docker exec eo php artisan onboarding:purge-archived --dry-run
+          test "$(docker inspect -f '{{.State.Health.Status}}' eo)" != "unhealthy"
+          docker rm -f eo
+      - name: The application key survives a restart
+        run: |
+          docker volume create eo-data
+          docker run --rm -v eo-data:/data employee-onboarding:ci true
+          first=$(docker run --rm -v eo-data:/data --entrypoint cat employee-onboarding:ci /data/app_key)
+          docker run --rm -v eo-data:/data employee-onboarding:ci true
+          test "$first" = "$(docker run --rm -v eo-data:/data --entrypoint cat employee-onboarding:ci /data/app_key)"

@@ -1,0 +1,68 @@
+# Security policy
+
+## Reporting a vulnerability
+
+Please **do not open a public issue** for security problems. Report them privately through GitHub's
+[private vulnerability reporting](https://github.com/JSP-IT/employee-onboarding/security/advisories/new) for this
+repository. Include the affected version, a description and, if possible, steps to reproduce. Do not include real
+employee information.
+
+We aim to acknowledge reports within 5 business days and will agree on a fix and disclosure timeline with you.
+
+## Supported versions
+
+| Version | Supported |
+| --- | --- |
+| 0.1.x | Yes |
+
+## Scope
+
+Of particular interest: authentication or authorization bypass (including role escalation, an employee reading
+another employee's plan, a supervisor reading or changing plans they do not supervise, or completing and
+confirming tasks on someone else's behalf), session fixation or theft, cross-site request forgery, cross-site
+scripting (including through plan, template, task or note text), SQL injection, personal data that remains after
+a user or plan is deleted, information disclosure (for example in exports, reports, error messages or logs), and
+denial of service through a single request.
+
+## How the application protects employee data
+
+- **Authentication:** every page except sign-in, first-run setup, the health check and static assets requires a
+  signed-in user. Passwords are hashed with bcrypt and must be at least 10 characters. After five failed sign-ins
+  the account is locked for 15 minutes; sign-in is limited to 5 attempts per minute per account and IP address and
+  20 per IP address, and first-run setup to 5 per minute. The response does not reveal whether an account exists.
+  First-run setup is available only while there are no users.
+- **Sessions:** stored in the database, encrypted, `HttpOnly`, `SameSite=Strict` cookies (`Secure` with
+  `SESSION_SECURE_COOKIE=true`), expiring after `SESSION_LIFETIME` minutes of inactivity. The session is
+  regenerated at sign-in. Deactivating or deleting a user ends their sessions; changing a password signs the user
+  out on their other devices.
+- **Authorization:** roles (employee, supervisor, administrator) are checked on the server with policies and gates
+  for every page and action. Employees see only their own plan and the tasks assigned to them; supervisors see
+  only the plans they supervise. Only the employee confirms their own tasks. Archived plans are read-only. There is
+  always at least one active administrator.
+- **Personal data:** the data model contains only what onboarding needs; administrators can export and delete a
+  person's data, users can export their own, and archived plans are deleted after the retention period. See
+  "Privacy considerations" in the [README](README.md#privacy-considerations).
+- **CSRF:** every form carries a CSRF token, and cookies are `SameSite=Strict`.
+- **Input validation:** every field is validated on the server (dates, numbers, lengths, enums, foreign keys).
+  Links to material must be `http` or `https` addresses and open with `rel="noopener noreferrer"`.
+- **Output:** pages escape all user text. The PDF report escapes text for the PDF format and uses only the
+  standard fonts.
+- **Headers:** a strict Content Security Policy (`default-src 'self'`, no inline scripts or styles, no third-party
+  sources, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: same-origin`, a restrictive `Permissions-Policy`, `Strict-Transport-Security` over HTTPS, and
+  `Cache-Control: no-store` for signed-in pages, reports and exports.
+- **Secrets:** the application key is an environment variable (in Docker, the generated key is kept in
+  `/data/app_key` with mode 600).
+- **Logs:** production runs with `APP_DEBUG=false`, so errors show a generic page; plan contents are not logged.
+- **Container:** the image runs as the unprivileged `www-data` user, the application code is read-only for it, and
+  only `/data`, `storage` and `bootstrap/cache` are writable.
+- **No external services:** no email, CDNs, web fonts, analytics or telemetry; the application makes no outgoing
+  connections.
+
+## Running it safely
+
+- Serve the application over HTTPS (for example behind a reverse proxy), set `SESSION_SECURE_COOKIE=true` and
+  `TRUSTED_PROXIES` to the proxy's address, and keep `APP_DEBUG=false`.
+- Keep the application key and the database backups private; backups contain personal data.
+- Keep the scheduler running so that archived plans are deleted after the retention period.
+- Update to new releases; Dependabot keeps the dependencies current.

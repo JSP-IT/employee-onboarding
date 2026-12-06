@@ -1,0 +1,252 @@
+@import 'tailwindcss';
+
+@source '../../app/**/*.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --color-brand-50: oklch(0.97 0.02 190);
+    --color-brand-100: oklch(0.93 0.04 190);
+    --color-brand-600: oklch(0.52 0.1 195);
+    --color-brand-700: oklch(0.45 0.09 198);
+    --color-brand-800: oklch(0.38 0.08 200);
+    --color-brand-900: oklch(0.29 0.06 205);
+}
+
+@layer base {
+    html {
+        @apply bg-slate-50 text-slate-900 antialiased;
+    }
+
+    a {
+        @apply text-brand-700 underline-offset-2 hover:underline;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-brand-600;
+    }
+
+    h1 {
+        @apply text-2xl font-semibold tracking-tight text-slate-900;
+    }
+
+    h2 {
+        @apply text-lg font-semibold text-slate-900;
+    }
+}
+
+@layer components {
+    .container-page {
+        @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+    }
+
+    .card {
+        @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+    }
+
+    .card-body {
+        @apply p-5 sm:p-6;
+    }
+
+    .btn {
+        @apply inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-sm font-medium no-underline transition hover:no-underline disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .btn-primary {
+        @apply border-brand-700 bg-brand-700 text-white hover:bg-brand-800;
+    }
+
+    .btn-secondary {
+        @apply border-slate-300 bg-white text-slate-800 hover:bg-slate-50;
+    }
+
+    .btn-danger {
+        @apply border-red-700 bg-white text-red-700 hover:bg-red-50;
+    }
+
+    .btn-sm {
+        @apply px-2.5 py-1.5 text-xs;
+    }
+
+    .label {
+        @apply mb-1 block text-sm font-medium text-slate-800;
+    }
+
+    .hint {
+        @apply mt-1 text-xs text-slate-600;
+    }
+
+    .input {
+        @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-brand-600 focus:outline-2 focus:outline-brand-600/30;
+    }
+
+    .input[aria-invalid='true'] {
+        @apply border-red-600;
+    }
+
+    .field-error {
+        @apply mt-1 text-sm font-medium text-red-700;
+    }
+
+    .badge {
+        @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset;
+    }
+
+    .table {
+        @apply min-w-full divide-y divide-slate-200 text-sm;
+    }
+
+    .table th {
+        @apply bg-slate-50 px-4 py-2.5 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase;
+    }
+
+    .table td {
+        @apply px-4 py-3 align-top;
+    }
+
+    .table tbody tr {
+        @apply hover:bg-slate-50;
+    }
+
+    .nav-link {
+        @apply rounded-md px-3 py-2 text-sm font-medium text-slate-200 no-underline hover:bg-white/10 hover:text-white hover:no-underline;
+    }
+
+    .nav-link[aria-current='page'] {
+        @apply bg-white/15 text-white;
+    }
+
+    .stat {
+        @apply flex flex-col gap-1 p-4 no-underline hover:no-underline;
+    }
+
+    .alert {
+        @apply rounded-lg border px-4 py-3 text-sm;
+    }
+
+    .alert-success {
+        @apply border-emerald-200 bg-emerald-50 text-emerald-900;
+    }
+
+    .alert-error {
+        @apply border-red-200 bg-red-50 text-red-900;
+    }
+
+    .alert-warning {
+        @apply border-amber-300 bg-amber-50 text-amber-950;
+    }
+
+    .dl-grid {
+        @apply grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[minmax(10rem,auto)_1fr];
+    }
+
+    .dl-grid dt {
+        @apply font-medium text-slate-600;
+    }
+
+    /* Task and plan states: colour, symbol and text are always shown together. */
+    .task-overdue {
+        @apply bg-red-100 text-red-900 ring-red-300;
+    }
+
+    .task-due-soon {
+        @apply bg-amber-100 text-amber-900 ring-amber-300;
+    }
+
+    .task-open {
+        @apply bg-slate-100 text-slate-800 ring-slate-300;
+    }
+
+    .task-awaiting-confirmation {
+        @apply bg-violet-50 text-violet-900 ring-violet-300;
+    }
+
+    .task-done {
+        @apply bg-emerald-50 text-emerald-900 ring-emerald-300;
+    }
+
+    .status-active {
+        @apply bg-sky-50 text-sky-900 ring-sky-300;
+    }
+
+    .status-done {
+        @apply bg-emerald-50 text-emerald-900 ring-emerald-300;
+    }
+
+    .status-archived {
+        @apply bg-slate-100 text-slate-700 ring-slate-300;
+    }
+
+    .kind-badge {
+        @apply bg-brand-50 text-brand-800 ring-brand-100;
+    }
+
+    .task-item {
+        @apply @container border-t border-slate-100 px-4 py-4 sm:px-5;
+    }
+
+    .task-item-body {
+        @apply flex flex-col gap-3 @2xl:flex-row @2xl:items-start;
+    }
+
+    .task-item-overdue {
+        @apply border-l-4 border-l-red-600;
+    }
+
+    .task-item-due-soon {
+        @apply border-l-4 border-l-amber-400;
+    }
+
+    .task-item-awaiting-confirmation {
+        @apply border-l-4 border-l-violet-400;
+    }
+
+    .task-item-done {
+        @apply bg-slate-50/60;
+    }
+
+    /* Progress bars are native <progress> elements, styled without inline styles. */
+    .progress {
+        @apply h-2.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-slate-200;
+    }
+
+    .progress::-webkit-progress-bar {
+        @apply rounded-full bg-slate-200;
+    }
+
+    .progress::-webkit-progress-value {
+        @apply rounded-full bg-brand-600;
+    }
+
+    .progress::-moz-progress-bar {
+        @apply rounded-full bg-brand-600;
+    }
+
+    .progress-complete::-webkit-progress-value {
+        @apply bg-emerald-600;
+    }
+
+    .progress-complete::-moz-progress-bar {
+        @apply bg-emerald-600;
+    }
+
+    .progress-lg {
+        @apply h-3.5;
+    }
+
+    .tab {
+        @apply rounded-full px-3 py-1.5 text-sm font-medium text-slate-700 no-underline ring-1 ring-slate-300 ring-inset hover:bg-slate-100 hover:no-underline;
+    }
+
+    .tab[aria-current='page'] {
+        @apply bg-brand-700 text-white ring-brand-700 hover:bg-brand-800;
+    }
+
+    .prose-text {
+        @apply text-sm leading-relaxed whitespace-pre-line text-slate-700;
+    }
+}
+
+[hidden] {
+    display: none !important;
+}

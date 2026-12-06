@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Models;
+
+use App\Casts\DateOnly;
+use App\Enums\Responsible;
+use App\Enums\TaskKind;
+use App\Enums\TaskStatus;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * @property int $id
+ * @property int $plan_id
+ * @property int $plan_stage_id
+ * @property string $title
+ * @property string|null $instructions
+ * @property string|null $resource_url
+ * @property TaskKind $kind
+ * @property Responsible $responsible
+ * @property int|null $responsible_user_id
+ * @property CarbonImmutable $due_date
+ * @property CarbonImmutable|null $scheduled_at
+ * @property string|null $location
+ * @property int|null $duration_minutes
+ * @property bool $requires_confirmation
+ * @property CarbonImmutable|null $completed_at
+ * @property int|null $completed_by_id
+ * @property string|null $completion_note
+ * @property CarbonImmutable|null $confirmed_at
+ * @property int|null $confirmed_by_id
+ * @property-read Plan $plan
+ * @property-read PlanStage $stage
+ * @property-read User|null $responsibleUser
+ * @property-read User|null $completedBy
+ * @property-read User|null $confirmedBy
+ */
+#[Fillable(['plan_stage_id', 'title', 'instructions', 'resource_url', 'kind', 'responsible', 'responsible_user_id', 'due_date', 'scheduled_at', 'location', 'duration_minutes', 'requires_confirmation'])]
+class PlanTask extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'kind' => TaskKind::class,
+            'responsible' => Responsible::class,
+            'due_date' => DateOnly::class,
+            'scheduled_at' => 'immutable_datetime',
+            'duration_minutes' => 'integer',
+            'requires_confirmation' => 'boolean',
+            'completed_at' => 'immutable_datetime',
+            'confirmed_at' => 'immutable_datetime',
+        ];
+    }
+
+    /** @return BelongsTo<Plan, $this> */
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    /** @return BelongsTo<PlanStage, $this> */
+    public function stage(): BelongsTo
+    {
+        return $this->belongsTo(PlanStage::class, 'plan_stage_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function responsibleUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsible_user_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function completedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'completed_by_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function confirmedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'confirmed_by_id');
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->completed_at !== null;
+    }
+
+    public function needsConfirmation(): bool
+    {
+        return $this->requires_confirmation && $this->completed_at !== null && $this->confirmed_at === null;
+    }
+
+    /** Done, and confirmed by the employee when the task asks for it. */
+    public function isFinished(): bool
+    {
+        return $this->completed_at !== null && (! $this->requires_confirmation || $this->confirmed_at !== null);
+    }
+
+    /** The id of the user responsible for the task, following the plan's employee and supervisor. */
+    public function responsibleUserId(): ?int
+    {
+        return match ($this->responsible) {
+            Responsible::Employee => $this->plan->employee_user_id,
+            Responsible::Supervisor => $this->plan->supervisor_id,
+            Responsible::User => $this->responsible_user_id,
+        };
+    }
+
+    /** The name shown as the task owner. */
+    public function responsibleName(): string
+    {
+        return match ($this->responsible) {
+            Responsible::Employee => $this->plan->employee_name,
+            Responsible::Supervisor => $this->plan->supervisor->name ?? __('plans.no_supervisor'),
+            Responsible::User => $this->responsibleUser->name ?? __('plans.removed_user'),
+        };
+    }
+
+    public function status(?CarbonImmutable $today = null, ?int $dueSoonDays = null): TaskStatus
+    {
+        if ($this->completed_at !== null) {
+            return $this->needsConfirmation() ? TaskStatus::AwaitingConfirmation : TaskStatus::Done;
+        }
+        $today ??= CarbonImmutable::today();
+        $dueSoonDays ??= Setting::current()->due_soon_days;
+
+        return match (true) {
+            $this->due_date->lt($today) => TaskStatus::Overdue,
+            $this->due_date->lte($today->addDays($dueSoonDays)) => TaskStatus::DueSoon,
+            default => TaskStatus::Open,
+        };
+    }
+
+    /**
+     * Open tasks a user is responsible for in active plans, directly or as the plan's employee or supervisor.
+     *
+     * @param  Builder<PlanTask>  $query
+     */
+    public function scopeAssignedTo(Builder $query, User $user): void
+    {
+        $query->whereHas('plan', fn (Builder $plan) => $plan->where('status', 'active'))
+            ->where(function (Builder $q) use ($user) {
+                $q->where(fn (Builder $direct) => $direct->where('responsible', Responsible::User->value)->where('responsible_user_id', $user->id))
+                    ->orWhere(fn (Builder $employee) => $employee->where('responsible', Responsible::Employee->value)
+                        ->whereHas('plan', fn (Builder $plan) => $plan->where('employee_user_id', $user->id)))
+                    ->orWhere(fn (Builder $supervisor) => $supervisor->where('responsible', Responsible::Supervisor->value)
+                        ->whereHas('plan', fn (Builder $plan) => $plan->where('supervisor_id', $user->id)));
+            });
+    }
+}
