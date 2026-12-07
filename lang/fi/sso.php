@@ -26,4 +26,13 @@ return [
         'overdue_tasks' => 'Myöhässä olevat tehtävät perehdytyksissä',
         'active_plans' => 'Käynnissä olevat perehdytykset',
     ],
+    'feed' => [
+        'due' => 'Tehtävä erääntyy: :title',
+        'session' => 'Perehdytystilaisuus: :title',
+        'training' => 'Koulutus: :title',
+        'onboarding' => 'Perehdytys: :name',
+        'starts' => 'Ensimmäinen työpäivä: :name',
+        'done' => 'Tehtävä tehty: :title',
+        'done_by' => 'Tekijä: :name',
+    ],
 ];

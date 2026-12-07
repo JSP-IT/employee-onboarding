@@ -26,4 +26,13 @@ return [
         'overdue_tasks' => 'Overdue tasks in onboardings',
         'active_plans' => 'Onboardings in progress',
     ],
+    'feed' => [
+        'due' => 'Task due: :title',
+        'session' => 'Orientation session: :title',
+        'training' => 'Training: :title',
+        'onboarding' => 'Onboarding: :name',
+        'starts' => 'First day: :name',
+        'done' => 'Task done: :title',
+        'done_by' => 'Done by :name',
+    ],
 ];
