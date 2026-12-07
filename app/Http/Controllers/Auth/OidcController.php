@@ -29,13 +29,7 @@ class OidcController extends Controller
     {
         abort_unless(Settings::enabled(), 404);
 
-        $next = self::localPath($request->query('next'));
-        if ($next === null && is_string($intended = $request->session()->pull('url.intended'))) {
-            // The page the person tried to open before they were sent to the sign-in page.
-            $parts = parse_url($intended);
-            $next = self::localPath(($parts['path'] ?? '/').(isset($parts['query']) ? '?'.$parts['query'] : ''));
-        }
-        $pending = PendingSignIn::begin($next ?? '/');
+        $pending = PendingSignIn::begin(self::localPath($request->query('next')) ?? self::intendedPath($request) ?? '/');
 
         try {
             $url = $oidc->authorizationUrl($pending->state, $pending->nonce, $pending->verifier);
@@ -103,6 +97,18 @@ class OidcController extends Controller
         // The session cookie is SameSite=Strict. Browsers may leave it out of a redirect that continues the provider's
         // cross-site navigation, so a page of our own moves on to the target: that is a same-site navigation.
         return response()->view('auth.oidc-continue', ['next' => $pending->next])->withCookie($forget);
+    }
+
+    /** The local path of the page the person tried to open before they were sent to the sign-in page, or null. */
+    public static function intendedPath(Request $request): ?string
+    {
+        $intended = $request->session()->pull('url.intended');
+        if (! is_string($intended)) {
+            return null;
+        }
+        $parts = parse_url($intended);
+
+        return self::localPath(($parts['path'] ?? '/').(isset($parts['query']) ? '?'.$parts['query'] : ''));
     }
 
     /** A local path (a single leading slash), or null. */

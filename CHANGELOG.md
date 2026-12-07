@@ -6,6 +6,15 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-06
+
+### Changed
+
+- With single sign-on on and password sign-in off (`AUTH_LOCAL_LOGIN=false`), the sign-in page goes straight to
+  single sign-on, so a person already signed in to JSP Business Suite gets in without a click. The page stays, with
+  its button, when it shows a message, after signing out (now with a "You have been signed out." notice) and if it
+  sent the browser to single sign-on less than a minute ago.
+
 ## [0.2.0] - 2026-12-06
 
 Single sign-on and JSP Business Suite integration.
@@ -60,6 +69,7 @@ First release.
 - Docker image and Compose setup with a scheduler service; SQLite by default, PostgreSQL supported.
 - Sample data with five example templates (`SEED_DEMO_DATA=true` or `php artisan db:seed`).
 
-[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/JSP-IT/employee-onboarding/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JSP-IT/employee-onboarding/releases/tag/v0.1.0

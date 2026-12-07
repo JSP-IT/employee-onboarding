@@ -8,10 +8,13 @@ use App\Oidc\OidcClient;
 use App\Oidc\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie as CookieFactory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Cookie;
 
 class LoginController extends Controller
 {
@@ -20,11 +23,32 @@ class LoginController extends Controller
 
     public const LOCK_MINUTES = 15;
 
-    public function show(): View|RedirectResponse
+    /** Set for a minute when the sign-in page goes to single sign-on by itself: then it stays, so it cannot loop. */
+    public const AUTO_COOKIE = 'employee_onboarding_sso_auto';
+
+    /** Set when signing out at the provider, which returns to the start page: the sign-in page then says so. */
+    public const SIGNED_OUT_COOKIE = 'employee_onboarding_signed_out';
+
+    public function show(Request $request): View|RedirectResponse|Response
     {
         // Without password sign-in there is no first-run setup: the first person with the admin role administers.
         if (Settings::localLogin() && User::query()->doesntExist()) {
             return redirect()->route('setup');
+        }
+
+        if ($request->cookie(self::SIGNED_OUT_COOKIE) !== null) {
+            $request->session()->now('status', __('auth.signed_out'));
+
+            return response()->view('auth.login')->withCookie(self::cookie($request, self::SIGNED_OUT_COOKIE, '', -1));
+        }
+
+        // With single sign-on only, the button would be the only thing to do here: go straight to the provider, unless
+        // the page has a message to show or this browser was sent there a moment ago.
+        $session = $request->session();
+        if (! Settings::localLogin() && $request->cookie(self::AUTO_COOKIE) === null
+            && ! $session->has('status') && ! $session->has('error') && ! $session->has('errors')) {
+            return redirect()->route('oidc.login', ['next' => OidcController::intendedPath($request) ?? '/'])
+                ->withCookie(self::cookie($request, self::AUTO_COOKIE, '1', 1));
         }
 
         return view('auth.login');
@@ -81,10 +105,21 @@ class LoginController extends Controller
         if (Settings::enabled() && is_string($idToken) && $idToken !== '') {
             $url = $oidc->logoutUrl($idToken);
             if ($url !== null) {
-                return redirect()->away($url);
+                $redirect = redirect()->away($url);
+
+                // The provider returns with a cross-site navigation, so the SameSite=Strict session cannot carry the
+                // notice. With single sign-on only, a short-lived cookie of its own does, and keeps the sign-in page
+                // from going straight back to the provider.
+                return Settings::localLogin() ? $redirect : $redirect->withCookie(self::cookie($request, self::SIGNED_OUT_COOKIE, '1', 5));
             }
         }
 
         return redirect()->route('login')->with('status', __('auth.signed_out'));
+    }
+
+    /** An HttpOnly, SameSite=Lax cookie for the whole application, Secure like the session cookie. */
+    private static function cookie(Request $request, string $name, string $value, int $minutes): Cookie
+    {
+        return CookieFactory::make($name, $value, $minutes, '/', null, (bool) config('session.secure') || $request->isSecure(), true, false, 'lax');
     }
 }
