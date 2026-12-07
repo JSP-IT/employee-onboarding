@@ -55,8 +55,9 @@ final class UserLinker
 
             $user = User::query()->whereRaw('lower(email) = ?', [$email])->first();
             if ($user !== null) {
-                // Linked to another single sign-on account, or the provider has not verified the address.
-                if ($user->oidc_subject !== null || ! $claims->emailVerified) {
+                // Linked to another single sign-on account, the provider has not verified the address, or a person of
+                // the example data (their addresses end in .invalid, so this is only a safeguard).
+                if ($user->oidc_subject !== null || ! $claims->emailVerified || $user->demo) {
                     throw new LinkingRefused('email_conflict');
                 }
                 $user->forceFill(['oidc_subject' => $claims->subject, 'name' => $name, 'role' => $role])->save();

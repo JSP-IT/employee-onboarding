@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
  * @property int $id
+ * @property bool $demo Added by the example data of JSP Business Suite (see App\Demo\SuiteDemo).
  * @property string $name
  * @property string|null $description
  * @property bool $is_active
@@ -26,7 +27,7 @@ class Template extends Model
 {
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['demo' => 'boolean', 'is_active' => 'boolean'];
     }
 
     /** @return HasMany<TemplateStage, $this> */

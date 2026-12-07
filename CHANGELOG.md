@@ -6,6 +6,18 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
+### Added
+
+- `GET /api/suite/agenda`: the feed's day items over a date range, for the JSP Business Suite calendars.
+- `GET`, `POST` and `DELETE /api/suite/demo`: marked, removable example data for JSP Business Suite administrators.
+
+### Changed
+
+- In the feed, the deadline of a task scheduled on another day has the id `task:<id>:due`, unique over the days.
+- The scheduled purge of archived plans leaves the example data alone; it is removed only as a whole.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added
@@ -77,7 +89,8 @@ First release.
 - Docker image and Compose setup with a scheduler service; SQLite by default, PostgreSQL supported.
 - Sample data with five example templates (`SEED_DEMO_DATA=true` or `php artisan db:seed`).
 
-[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/JSP-IT/employee-onboarding/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.1.0...v0.2.0

@@ -5,6 +5,7 @@ namespace App\Onboarding;
 use App\Enums\PlanStatus;
 use App\Enums\Responsible;
 use App\Models\Plan;
+use App\Models\PlanTask;
 use App\Models\Template;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -46,6 +47,9 @@ final class PlanBuilder
                 'position' => $position++,
             ]);
 
+            // The stage's tasks are inserted with one statement.
+            $now = $stage->freshTimestampString();
+            $rows = [];
             foreach ($templateStage->tasks as $task) {
                 $planTask = $stage->tasks()->make([
                     'title' => $task->title,
@@ -63,7 +67,10 @@ final class PlanBuilder
                 if ($planTask->responsible === Responsible::User && $planTask->responsible_user_id === null) {
                     $planTask->responsible = Responsible::Supervisor;
                 }
-                $planTask->save();
+                $rows[] = ['created_at' => $now, 'updated_at' => $now] + $planTask->getAttributes();
+            }
+            if ($rows !== []) {
+                PlanTask::query()->insert($rows);
             }
         }
     }
