@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
+### Added
+
+- `GET /api/suite/feed`: the day's items and today's activity for the JSP Business Suite dashboard feed.
+- The feed shows the person's open tasks that are due on the day or scheduled during it, the first days of the new
+  employees whose plans the person can open, and the tasks completed during the day in those plans.
+
 ## [0.2.1] - 2026-12-06
 
 ### Changed
@@ -69,7 +77,8 @@ First release.
 - Docker image and Compose setup with a scheduler service; SQLite by default, PostgreSQL supported.
 - Sample data with five example templates (`SEED_DEMO_DATA=true` or `php artisan db:seed`).
 
-[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/JSP-IT/employee-onboarding/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JSP-IT/employee-onboarding/releases/tag/v0.1.0

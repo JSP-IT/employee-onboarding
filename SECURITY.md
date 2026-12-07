@@ -36,8 +36,9 @@ denial of service through a single request.
   pending sign-in in a short-lived, encrypted, `HttpOnly`, `SameSite=Lax` cookie; each state works once. ID tokens
   are checked for their signature (keys from the provider's `jwks_uri`), issuer, audience, expiry and nonce. People
   are linked to users by the provider's subject, or by an email address only when the provider has verified it.
-  Users created by single sign-on have no password. `GET /api/suite/summary` accepts only signed access tokens of
-  the provider whose audience includes the application's client, and counts only what the person may see.
+  Users created by single sign-on have no password. `GET /api/suite/summary` and `GET /api/suite/feed` accept only
+  signed access tokens of the provider whose audience includes the application's client, and count or list only
+  what the person may see.
 - **Sessions:** stored in the database, encrypted, `HttpOnly`, `SameSite=Strict` cookies (`Secure` with
   `SESSION_SECURE_COOKIE=true`), expiring after `SESSION_LIFETIME` minutes of inactivity. The session is
   regenerated at sign-in. Deactivating or deleting a user ends their sessions; changing a password signs the user

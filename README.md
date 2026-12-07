@@ -15,7 +15,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
-> **Status: v0.2.1.** With single sign-on only, the sign-in page goes straight to single sign-on. See the [changelog](CHANGELOG.md).
+> **Status: v0.3.0.** Adds the day's tasks, first days and completed tasks to the "Today" feed of the [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard. See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -111,7 +111,7 @@ Use another host port with `HTTP_PORT=8090 docker compose up -d`. Put the applic
 terminates HTTPS when it is reachable from other machines, and set `TRUSTED_PROXIES` to the proxy's address.
 
 Ready-made images for `linux/amd64` and `linux/arm64` are published with each release as
-`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.2.1`, or `0.2` for the latest 0.2 release).
+`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.3.0`, or `0.3` for the latest 0.3 release).
 
 ### Sample data
 
@@ -142,13 +142,13 @@ run `docker compose down -v`, which **deletes all data**.
 Requirements: PHP 8.4 or 8.5 with the `intl`, `pdo_sqlite` (or `pdo_pgsql`), `mbstring` and `zlib` extensions, and
 a web server that runs PHP (Apache, nginx with PHP-FPM, Caddy).
 
-1. Download `employee-onboarding-v0.2.1.tar.gz` (or `.zip`) from the
+1. Download `employee-onboarding-v0.3.0.tar.gz` (or `.zip`) from the
    [releases](https://github.com/JSP-IT/employee-onboarding/releases) and check it against `SHA256SUMS`. The archive
    contains the PHP dependencies and the built assets.
 2. Extract it and prepare the application:
 
    ```bash
-   cd employee-onboarding-v0.2.1
+   cd employee-onboarding-v0.3.0
    cp .env.example .env            # then edit APP_URL, APP_ENV=production, APP_DEBUG=false
    php artisan key:generate
    touch database/database.sqlite
@@ -216,7 +216,8 @@ php artisan serve                  # http://localhost:8000
 
 Employee Onboarding can sign people in through an OpenID Connect provider such as Keycloak, Microsoft Entra ID or
 any other standard provider. In [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite) this is set up
-for you: one sign-in for all the suite's apps, and the suite dashboard shows Employee Onboarding's numbers.
+for you: one sign-in for all the suite's apps, and the suite dashboard shows Employee Onboarding's numbers and, in its
+"Today" feed, the day's tasks and first days.
 
 Register Employee Onboarding at the provider as a confidential client with:
 
@@ -245,6 +246,11 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   employees, the tasks waiting for their confirmation. It accepts only the provider's access tokens whose audience
   includes Employee Onboarding's client. See the suite's
   [integration contract](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/integration.md).
+- **Suite feed.** `GET /api/suite/feed?date=YYYY-MM-DD&tz=<time zone>` answers the suite dashboard's "Today" feed
+  with the same tokens: the open tasks the person is responsible for that are due on the day (all day) or scheduled
+  during it (at their time), the first days of the new employees whose plans the person can open, and the tasks
+  completed during the day in those plans, with who completed them. Without `date` and `tz` it uses today in the
+  application's time zone (`APP_TIMEZONE`).
 
 ## Onboarding examples
 
@@ -366,7 +372,7 @@ app/
   Onboarding/       deadlines, plan builder, completion rules, progress, data export
   Reports/          PDF writer and completion report
   Http/Controllers/ pages and actions        Policies/ permissions
-  Oidc/             single sign-on (OpenID Connect) and the JSP Business Suite summary
+  Oidc/             single sign-on (OpenID Connect); Http/Controllers/Api: the JSP Business Suite summary and feed
   Models/ Enums/ Support/ Console/Commands/
 lang/fi, lang/en    translations
 resources/views     Blade templates          resources/css, resources/js
