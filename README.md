@@ -17,7 +17,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
-> **Status: v0.5.1.** Takes tasks from the other apps of the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite), for example the action items of a meeting in Meeting Minutes, into the onboardings in progress. See the [changelog](CHANGELOG.md).
+> **Status: v0.6.0.** A [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) can export all of the app's data and import it into another installation, for example when it moves to its own server. See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -67,7 +67,8 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 - **Finnish and English** user interface and PDF reports; each user chooses their language.
 - **Single sign-on** (optional) with Keycloak, Microsoft Entra ID or any other OpenID Connect provider, a summary
   for the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard, and tasks sent from the
-  suite's other apps (for example a meeting's action items), which show where they came from.
+  suite's other apps (for example a meeting's action items), which show where they came from, and moving all data
+  to another suite installation.
 - **Self-hosted**: one Docker image (web application and scheduler), SQLite by default, PostgreSQL supported.
 
 ## Screenshots
@@ -114,7 +115,7 @@ Use another host port with `HTTP_PORT=8090 docker compose up -d`. Put the applic
 terminates HTTPS when it is reachable from other machines, and set `TRUSTED_PROXIES` to the proxy's address.
 
 Ready-made images for `linux/amd64` and `linux/arm64` are published with each release as
-`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.5.1`, or `0.5` for the latest 0.5 release).
+`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.6.0`, or `0.6` for the latest 0.6 release).
 
 ### Sample data
 
@@ -145,13 +146,13 @@ run `docker compose down -v`, which **deletes all data**.
 Requirements: PHP 8.4 or 8.5 with the `intl`, `pdo_sqlite` (or `pdo_pgsql`), `mbstring` and `zlib` extensions, and
 a web server that runs PHP (Apache, nginx with PHP-FPM, Caddy).
 
-1. Download `employee-onboarding-v0.5.1.tar.gz` (or `.zip`) from the
+1. Download `employee-onboarding-v0.6.0.tar.gz` (or `.zip`) from the
    [releases](https://github.com/JSP-IT/employee-onboarding/releases) and check it against `SHA256SUMS`. The archive
    contains the PHP dependencies and the built assets.
 2. Extract it and prepare the application:
 
    ```bash
-   cd employee-onboarding-v0.5.1
+   cd employee-onboarding-v0.6.0
    cp .env.example .env            # then edit APP_URL, APP_ENV=production, APP_DEBUG=false
    php artisan key:generate
    touch database/database.sqlite
@@ -224,6 +225,14 @@ for you: one sign-in for all the suite's apps, the suite dashboard shows Employe
 Meeting Minutes sends action items as tasks into the onboardings in progress, and the suite's administrators can
 fill every app with example data and remove it again.
 
+**Moving to another suite installation.** The suite exports the data of all its apps, Employee Onboarding's
+included, into one package and imports it into the apps of another, empty installation, for example when an
+organisation moves from a hosted suite to its own server. Everything moves: the templates, the onboarding plans
+with their tasks, completions and confirmations, the tasks sent from other apps with their links, the settings and
+the people (who sign in with single sign-on as before). See the
+[suite's README](https://github.com/JSP-IT/jsp-business-suite#readme) and
+[Suite export and import](#suite-export-and-import).
+
 Register Employee Onboarding at the provider as a confidential client with:
 
 - redirect URI `APP_URL/auth/oidc/callback`, post-logout redirect URI `APP_URL/`;
@@ -278,6 +287,8 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   from its server with the person's own access token; Employee Onboarding applies the person's own role and
   permissions. There is no setting: the endpoints are there whenever single sign-on is on. See
   [Suite task endpoints](#suite-task-endpoints).
+- **Suite export and import.** `GET /api/suite/export`, `GET /api/suite/import` and `POST /api/suite/import`
+  (`admin` only) move all data to another installation. See [Suite export and import](#suite-export-and-import).
 
 ### Suite task endpoints
 
@@ -349,6 +360,50 @@ Response (201, or 200 for a repeated key); `assignee` is the email address of th
 }
 ```
 
+### Suite export and import
+
+`GET /api/suite/export` gives all of the organisation's data as one JSON document (format
+`employee-onboarding-suite-export`, version 1):
+
+- `users`: every user except the people of the example data, each with a `ref` that `data` uses, the email address
+  (lower-case), the name, whether they are `active`, and their `prefs` (`locale`). No passwords or single sign-on
+  subjects.
+- `data.settings`: `organizationName`, `dueSoonDays`, `retentionMonths` and `lastPurgeAt`.
+- `data.templates`, `data.templateStages`, `data.templateTasks`, `data.plans`, `data.planStages` and
+  `data.planTasks`: the records with their original ids. They refer to each other by id (`templateId`,
+  `templateStageId`, `planId`, `planStageId`) and to people by ref (`createdBy`, `responsibleUser`,
+  `employeeUser`, `supervisor`, `completedBy`, `confirmedBy`, `idempotencyUser`). The other fields are the columns
+  in camelCase: times in UTC (RFC 3339), dates `YYYY-MM-DD`. Plan tasks keep `sourceApp`, `sourceTitle`,
+  `sourceUrl` and `idempotencyKey`, so a task sent from another app keeps its link and its key.
+- `counts`: the number of records of each kind.
+
+The example data is never exported. A real record that refers to an example person loses the reference (a plan its
+supervisor, a task of the example person goes to the plan's supervisor), and what was added to an example plan or
+template stays out with it.
+
+`GET /api/suite/import` tells whether the application can take an import: `empty` when it has no templates or plans
+of its own (people, settings and example data do not count; `blocking` gives the counts otherwise), `demo` when
+there is example data, and `importedFrom`, the `exportId` of the last import. `POST /api/suite/import` takes a
+document into an empty application:
+
+```json
+{
+  "contract": 1,
+  "exportId": "0b9d7f0e-2f4c-4b7a-9a51-7d1c3e5f2a10",
+  "document": { "format": "employee-onboarding-suite-export", "formatVersion": 1, "users": [], "data": {} },
+  "urlRewrites": [{ "from": "https://meetings.old.example", "to": "https://meetings.new.example" }]
+}
+```
+
+The import is all or nothing: the example data is removed first, people are matched by email address
+(case-insensitively) or created without a password, without a single sign-on subject and with the `employee` role
+(single sign-on gives the real role at their first sign-in), the settings are replaced, the records keep their ids,
+and the links to suite apps (`sourceUrl`, `resourceUrl`) that start with a `from` get the `to` instead. It answers
+409 `not_empty` when the application has data of its own, 400 `unsupported_format` for another app's or a newer
+format and 400 `invalid_document` (with a `detail`) when anything in the document is wrong, and then changes
+nothing. Nothing is sent. The image accepts import requests of up to 64 MB; without the image, allow that for
+`/api/suite/import` in PHP (`post_max_size`) and in the web server.
+
 ## Onboarding examples
 
 The [sample data](#sample-data) includes five templates that you can use as they are or adapt. Deadlines are in
@@ -393,6 +448,9 @@ visible only to those who need it, and deletable:
   plans they supervise. See [Roles](#roles).
 - **Retention**: archived plans are deleted automatically after the retention period (24 months by default,
   **Settings → Data retention**; `0` keeps them until deleted by hand). Administrators can delete any plan at once.
+- **Moving to another installation**: the JSP-IT Business Suite's administrators can export all of the
+  application's data, people's names and email addresses included, and import it into another installation (see
+  [Suite export and import](#suite-export-and-import)). Keep such an export as safe as the database.
 - **Right of access**: administrators can download everything the application holds about a user (account, own
   plans, supervised plans and task records) or about a plan as JSON; every user can download their own data in
   **My account**.
@@ -471,6 +529,7 @@ app/
   Http/Controllers/ pages and actions        Policies/ permissions
   Oidc/             single sign-on (OpenID Connect); Http/Controllers/Api: the JSP-IT Business Suite endpoints
   Demo/             example templates and the suite's removable example data
+  Transfer/         export to and import from another JSP-IT Business Suite installation
   Models/ Enums/ Support/ Console/Commands/
 lang/fi, lang/en    translations
 resources/views     Blade templates          resources/css, resources/js
@@ -480,8 +539,8 @@ tests/Unit          deadlines, progress, PDF tests/Feature  pages, permissions, 
 ## Security
 
 - Single sign-on uses the authorization code flow with PKCE, `state` and `nonce`; ID tokens are checked for their
-  signature, issuer, audience, expiry and nonce. The summary endpoint accepts only signed access tokens for the
-  application's client.
+  signature, issuer, audience, expiry and nonce. The suite endpoints accept only signed access tokens for the
+  application's client; only administrators can export or import the application's data.
 - Sign-in with email and password (bcrypt, at least 10 characters). Five failed attempts lock the account for 15
   minutes, sign-in is rate limited, and the error message does not reveal whether an account exists.
 - Encrypted, `HttpOnly`, `SameSite=Strict` session cookies (`Secure` with `SESSION_SECURE_COOKIE=true`); sessions

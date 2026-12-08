@@ -23,6 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['active' => EnsureUserIsActive::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
+        // The suite import reads the export document as it is: spaces and empty strings are data there, and a large
+        // body is not decoded twice.
+        $import = fn (Request $request) => $request->is('api/suite/import');
+        $middleware->trimStrings(except: [$import]);
+        $middleware->convertEmptyStringsToNull(except: [$import]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Demo\SuiteDemo;
-use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -45,16 +44,6 @@ class SuiteDemoController extends SuiteController
         $demo->remove($user);
 
         return $this->status();
-    }
-
-    private function administrator(Request $request): User|JsonResponse
-    {
-        $user = $this->person($request);
-        if ($user instanceof User && ! $user->isAdmin()) {
-            return $this->error(403, 'no access');
-        }
-
-        return $user;
     }
 
     private function status(): JsonResponse
