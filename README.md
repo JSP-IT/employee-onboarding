@@ -6,6 +6,8 @@
 ![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777bb4)
 ![Laravel 13](https://img.shields.io/badge/Laravel-13-ff2d20)
 
+> **Part of [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite)**: nine JSP-IT business apps as one self-hosted suite, with single sign-on, a shared dashboard and one Docker Compose setup. Employee Onboarding also works on its own, as described below.
+
 A self-hosted **employee onboarding planner** for small and medium-sized businesses. Build onboarding plans from
 reusable **templates**, give every task a **responsible person and a deadline**, follow the **progress** of each new
 employee, let the employee **complete and confirm** their own tasks on their phone, and export a **PDF completion
