@@ -241,7 +241,7 @@ class SuiteFeedTest extends TestCase
             'time' => '2026-12-08T01:30:00+02:00',
             'allDay' => false,
             'title' => 'Tehtävä tehty: Read the handbook',
-            'detail' => 'Perehdytys: Eeva Employee · Tekijä: Eeva Employee',
+            'detail' => 'Perehdytys: Eeva Employee · Kuittasi Eeva Employee',
             'tone' => 'good',
             'url' => FakeOidcProvider::BASE_URL.'/plans/'.$plan->id,
         ], $items['task:'.$handbook->id.':done']);
