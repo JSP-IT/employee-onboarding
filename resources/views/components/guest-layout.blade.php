@@ -4,6 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
     <meta name="robots" content="noindex, nofollow">
     @if ($refresh !== null)
         <meta http-equiv="refresh" content="0;url={{ $refresh }}">
@@ -12,7 +13,7 @@
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-screen flex-col items-center justify-center bg-slate-100 px-4 py-10">
+<body class="flex min-h-screen flex-col items-center justify-center bg-backdrop px-4 py-10">
 <main id="main" class="w-full max-w-md">
     @if (\App\Oidc\Settings::suiteUrl() !== '')
         <a href="{{ \App\Oidc\Settings::suiteUrl() }}/" class="mb-4 inline-block text-sm"><span aria-hidden="true">←</span> {{ __('sso.suite_link') }}</a>
