@@ -7,13 +7,14 @@ use Carbon\CarbonInterface;
 /** Locale-aware formatting of dates and day counts for the user interface and the reports. */
 final class Format
 {
-    public static function date(?CarbonInterface $date): string
+    /** The date in the language $locale, by default the current language. */
+    public static function date(?CarbonInterface $date, ?string $locale = null): string
     {
         if ($date === null) {
             return '–';
         }
 
-        return app()->getLocale() === 'fi' ? $date->format('j.n.Y') : $date->format('j M Y');
+        return ($locale ?? app()->getLocale()) === 'fi' ? $date->format('j.n.Y') : $date->format('j M Y');
     }
 
     /** Date and time (24-hour clock) in the application's time zone. */

@@ -15,7 +15,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
-> **Status: v0.4.0.** Adds the agenda of a date range and removable example data for the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite). See the [changelog](CHANGELOG.md).
+> **Status: v0.5.0.** Takes tasks from the other apps of the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite), for example the action items of a meeting in Meeting Minutes, into the onboardings in progress. See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -63,8 +63,9 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 - **Personal data**: administrators can export everything about a person as JSON and delete it; every user can
   download their own data.
 - **Finnish and English** user interface and PDF reports; each user chooses their language.
-- **Single sign-on** (optional) with Keycloak, Microsoft Entra ID or any other OpenID Connect provider, and a summary
-  for the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard.
+- **Single sign-on** (optional) with Keycloak, Microsoft Entra ID or any other OpenID Connect provider, a summary
+  for the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard, and tasks sent from the
+  suite's other apps (for example a meeting's action items), which show where they came from.
 - **Self-hosted**: one Docker image (web application and scheduler), SQLite by default, PostgreSQL supported.
 
 ## Screenshots
@@ -111,7 +112,7 @@ Use another host port with `HTTP_PORT=8090 docker compose up -d`. Put the applic
 terminates HTTPS when it is reachable from other machines, and set `TRUSTED_PROXIES` to the proxy's address.
 
 Ready-made images for `linux/amd64` and `linux/arm64` are published with each release as
-`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.4.0`, or `0.4` for the latest 0.4 release).
+`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.5.0`, or `0.5` for the latest 0.5 release).
 
 ### Sample data
 
@@ -142,13 +143,13 @@ run `docker compose down -v`, which **deletes all data**.
 Requirements: PHP 8.4 or 8.5 with the `intl`, `pdo_sqlite` (or `pdo_pgsql`), `mbstring` and `zlib` extensions, and
 a web server that runs PHP (Apache, nginx with PHP-FPM, Caddy).
 
-1. Download `employee-onboarding-v0.4.0.tar.gz` (or `.zip`) from the
+1. Download `employee-onboarding-v0.5.0.tar.gz` (or `.zip`) from the
    [releases](https://github.com/JSP-IT/employee-onboarding/releases) and check it against `SHA256SUMS`. The archive
    contains the PHP dependencies and the built assets.
 2. Extract it and prepare the application:
 
    ```bash
-   cd employee-onboarding-v0.4.0
+   cd employee-onboarding-v0.5.0
    cp .env.example .env            # then edit APP_URL, APP_ENV=production, APP_DEBUG=false
    php artisan key:generate
    touch database/database.sqlite
@@ -217,8 +218,9 @@ php artisan serve                  # http://localhost:8000
 Employee Onboarding can sign people in through an OpenID Connect provider such as Keycloak, Microsoft Entra ID or
 any other standard provider. In [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) this is set up
 for you: one sign-in for all the suite's apps, the suite dashboard shows Employee Onboarding's numbers and, in its
-"Today" feed, the day's tasks and first days, the suite's calendars show the deadlines, sessions and first days, and
-the suite's administrators can fill every app with example data and remove it again.
+"Today" feed, the day's tasks and first days, the suite's calendars show the deadlines, sessions and first days,
+Meeting Minutes sends action items as tasks into the onboardings in progress, and the suite's administrators can
+fill every app with example data and remove it again.
 
 Register Employee Onboarding at the provider as a confidential client with:
 
@@ -270,6 +272,80 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   data never triggers anything real: Employee Onboarding sends no email or notifications at all (so nothing ever
   goes to the example people's `.invalid` addresses), and the scheduled purge of archived plans leaves the example
   plans alone. The suite's summary, feed and agenda show the example data like any other.
+- **Tasks from other apps.** Another app of the suite, such as Meeting Minutes, sends a task into an onboarding plan
+  from its server with the person's own access token; Employee Onboarding applies the person's own role and
+  permissions. There is no setting: the endpoints are there whenever single sign-on is on. See
+  [Suite task endpoints](#suite-task-endpoints).
+
+### Suite task endpoints
+
+`GET /api/suite/tasks/targets` lists where the person may add a task: the onboardings in progress (active plans)
+that they could add a task to on the plan's page. For an administrator that is every active plan, for a supervisor
+the active plans they supervise, and for an employee nothing (an empty list). The person's own supervised plans come
+first, then the latest start dates, at most 100.
+
+```json
+{
+  "contract": 1,
+  "app": "employee-onboarding",
+  "name": "Employee Onboarding",
+  "targets": [
+    { "id": "plan:12", "title": "Nora Newcomer", "detail": "Accountant · Start date 7 Dec 2026 · Stage: First week" }
+  ]
+}
+```
+
+`name` is the application's name ("Perehdytys" in Finnish). A target's `title` is the new employee's name and its
+`detail` the job title (if any), the start date and the plan's current stage, in the language of
+`Accept-Language`.
+
+`POST /api/suite/tasks` (`Content-Type: application/json`, `supervisor` or `admin`; an employee gets 403) adds a
+task to one of those plans:
+
+```json
+{
+  "target": "plan:12",
+  "title": "Order the access card",
+  "detail": "Agreed in the weekly meeting.",
+  "due": "2026-12-15",
+  "assignee": "maija.virtanen@example.com",
+  "source": { "app": "meeting-minutes", "title": "Weekly meeting 7.12.2026", "url": "https://meetings.example.com/meetings/12" }
+}
+```
+
+- `target` and `title` (1–160 characters after trimming) are required. `detail` (at most 2,000 characters) becomes
+  the task's instructions; `due` (`YYYY-MM-DD` or null) its deadline; `assignee` (an email address or null) the
+  responsible person; `source` (`app` like `meeting-minutes`, an optional `title` of at most 200 characters and an
+  optional `http`/`https` `url` of at most 500) where it came from. Unknown fields are ignored.
+- The task goes into the plan as if the person had added it on the plan's page: an ordinary task (not a training or
+  session) without a confirmation by the employee, in the plan's **current stage** (the first stage that still has
+  unfinished tasks, which the target's `detail` names; a plan without stages gets a stage "Other tasks"). Without
+  `due`, the deadline is today, or the start date of a plan that has not started yet.
+- **Responsible person:** the active user whose email address matches `assignee` (case-insensitively). The plan's
+  employee and supervisor get the task in that role, so that it follows the plan like its other tasks; anyone else
+  is named. An unknown or deactivated address, or none, gives the task to the person who sent it (Employee
+  Onboarding has no unassigned tasks). People of the example data (`@demo.invalid`) are matched only in plans of
+  the example data.
+- The task shows where it came from, for example "From Meeting Minutes: Weekly meeting 7.12.2026" ("Sovelluksesta
+  Meeting Minutes: …" in Finnish), with a link that opens the meeting in a new tab. It is in the plan, My tasks,
+  the dashboards, the numbers, the feed and the agenda like any other task. Employee Onboarding sends no email or
+  notifications for any task.
+- An `Idempotency-Key` header (`^[A-Za-z0-9_.:-]{1,80}$`) makes the request safe to repeat: the same key from the
+  same person gives the task created earlier (200) instead of a second one (201 for a new task). The key stays with
+  the task when it is edited; after the task is deleted, the key creates a new one.
+- Errors: 400 with a short reason in `message` for an invalid body or key, 404 for a target the person does not
+  know (also a plan they cannot open), 403 for a plan they can open but not add tasks to (completed, archived, or
+  their own onboarding), and 401, 403 and 404 (single sign-on off) as for the other suite endpoints.
+
+Response (201, or 200 for a repeated key); `assignee` is the email address of the user the task went to:
+
+```json
+{
+  "contract": 1,
+  "app": "employee-onboarding",
+  "task": { "id": "task:981", "title": "Order the access card", "url": "https://onboarding.example.com/plans/12#task-981", "assignee": "maija.virtanen@example.com" }
+}
+```
 
 ## Onboarding examples
 

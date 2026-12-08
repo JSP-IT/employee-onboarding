@@ -93,6 +93,8 @@ return [
         'resource_url' => 'Link to instructions or material',
         'resource_hint' => 'For example the intranet page, a form or a training video (https://…).',
         'resource' => 'Open the material',
+        'source' => 'From :app',
+        'source_title' => 'From :app: :title',
         'responsible' => 'Responsible',
         'responsible_user' => 'Responsible person',
         'due_date' => 'Deadline',

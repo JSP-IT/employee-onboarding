@@ -6,6 +6,7 @@ use App\Casts\DateOnly;
 use App\Enums\Responsible;
 use App\Enums\TaskKind;
 use App\Enums\TaskStatus;
+use App\Support\SuiteApps;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,6 +34,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $completion_note
  * @property CarbonImmutable|null $confirmed_at
  * @property int|null $confirmed_by_id
+ * @property string|null $source_app The JSP-IT Business Suite app the task was sent from (POST /api/suite/tasks).
+ * @property string|null $source_title The title of the item in that app, e.g. a meeting.
+ * @property string|null $source_url The address of the item in that app (http or https).
+ * @property string|null $idempotency_key The caller's Idempotency-Key, unique per person.
+ * @property int|null $idempotency_user_id The person who sent the task with the key.
  * @property-read Plan $plan
  * @property-read PlanStage $stage
  * @property-read User|null $responsibleUser
@@ -101,6 +107,22 @@ class PlanTask extends Model
     public function isFinished(): bool
     {
         return $this->completed_at !== null && (! $this->requires_confirmation || $this->confirmed_at !== null);
+    }
+
+    /**
+     * Where the task was sent from, e.g. "From Meeting Minutes: Weekly meeting 7.12.2026", or null for a task added in
+     * Employee Onboarding. The link is source_url.
+     */
+    public function sourceText(): ?string
+    {
+        if ($this->source_app === null) {
+            return null;
+        }
+        $app = SuiteApps::name($this->source_app);
+
+        return $this->source_title === null || $this->source_title === ''
+            ? __('plans.tasks.source', ['app' => $app])
+            : __('plans.tasks.source_title', ['app' => $app, 'title' => $this->source_title]);
     }
 
     /** The id of the user responsible for the task, following the plan's employee and supervisor. */

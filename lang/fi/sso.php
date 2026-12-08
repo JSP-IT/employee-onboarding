@@ -35,4 +35,9 @@ return [
         'done' => 'Tehtävä tehty: :title',
         'done_by' => 'Tekijä: :name',
     ],
+    'tasks' => [
+        'start' => 'Aloituspäivä :date',
+        'stage_name' => 'Vaihe: :stage',
+        'stage' => 'Muut tehtävät',
+    ],
 ];

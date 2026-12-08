@@ -93,6 +93,8 @@ return [
         'resource_url' => 'Linkki ohjeeseen tai materiaaliin',
         'resource_hint' => 'Esimerkiksi intranetin sivu, lomake tai koulutusvideo (https://…).',
         'resource' => 'Avaa materiaali',
+        'source' => 'Sovelluksesta :app',
+        'source_title' => 'Sovelluksesta :app: :title',
         'responsible' => 'Vastuu',
         'responsible_user' => 'Vastuuhenkilö',
         'due_date' => 'Määräpäivä',

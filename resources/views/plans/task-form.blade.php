@@ -8,6 +8,15 @@
     <form method="POST" action="{{ $editing ? route('tasks.update', $task) : route('plans.tasks.store', $plan) }}" class="card card-body max-w-3xl space-y-4" novalidate>
         @csrf
         @if ($editing) @method('PUT') @endif
+        @if ($task->source_app)
+            <p class="text-sm text-slate-600" data-task-source>
+                @if ($task->source_url)
+                    <a href="{{ $task->source_url }}" target="_blank" rel="noopener noreferrer">{{ $task->sourceText() }} <span class="sr-only">{{ __('app.opens_new_tab') }}</span><span aria-hidden="true">↗</span></a>
+                @else
+                    {{ $task->sourceText() }}
+                @endif
+            </p>
+        @endif
         <div class="grid gap-4 sm:grid-cols-2">
             <x-field name="title" :label="__('plans.tasks.title')" :value="$task->title" required maxlength="200" class="sm:col-span-2" />
             <x-select name="plan_stage_id" :label="__('plans.tasks.stage')" :value="$task->plan_stage_id" :options="$stages->all()" required />

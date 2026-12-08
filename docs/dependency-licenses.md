@@ -1,7 +1,7 @@
 # Dependency licences
 
 Employee Onboarding is released under the [MIT licence](../LICENSE). This page records the licence review of its
-dependencies for v0.4.0. `scripts/check-licenses.php` checks every locked package in `composer.lock` and
+dependencies for v0.5.0. `scripts/check-licenses.php` checks every locked package in `composer.lock` and
 `package-lock.json` against the allowed list in CI, so a new dependency with another licence fails the build.
 
 ## Allowed licences

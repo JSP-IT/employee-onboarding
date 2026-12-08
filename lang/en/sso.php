@@ -35,4 +35,9 @@ return [
         'done' => 'Task done: :title',
         'done_by' => 'Done by :name',
     ],
+    'tasks' => [
+        'start' => 'Start date :date',
+        'stage_name' => 'Stage: :stage',
+        'stage' => 'Other tasks',
+    ],
 ];
