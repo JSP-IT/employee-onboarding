@@ -294,7 +294,7 @@ final class OidcClient
 
     /**
      * curl answers every *.localhost name with the loopback address itself (RFC 6761) and never asks the system
-     * resolver. Inside a container network, such as the one of JSP Business Suite on a local computer, the provider's
+     * resolver. Inside a container network, such as the one of JSP-IT Business Suite on a local computer, the provider's
      * *.localhost name leads to a reverse proxy instead: this returns the system resolver's address for curl
      * ("host:port:address"), or null when the issuer is not a *.localhost name or the system resolver has no other
      * answer.

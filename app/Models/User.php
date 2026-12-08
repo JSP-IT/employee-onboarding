@@ -15,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
 
 /**
  * @property int $id
- * @property bool $demo Added by the example data of JSP Business Suite (see App\Demo\SuiteDemo).
+ * @property bool $demo Added by the example data of JSP-IT Business Suite (see App\Demo\SuiteDemo).
  * @property string $name
  * @property string $email
  * @property string|null $password Null for users created by single sign-on: they cannot sign in with a password.

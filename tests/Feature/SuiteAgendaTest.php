@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeOidcProvider;
 use Tests\TestCase;
 
-/** GET /api/suite/agenda: the agenda items of the feed over a range of days, for the calendars of JSP Business Suite. */
+/** GET /api/suite/agenda: the agenda items of the feed over a range of days, for the calendars of JSP-IT Business Suite. */
 class SuiteAgendaTest extends TestCase
 {
     use RefreshDatabase;

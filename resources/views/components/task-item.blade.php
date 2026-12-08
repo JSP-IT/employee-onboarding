@@ -21,6 +21,15 @@
                 @endif
             </div>
             <p class="font-medium text-slate-900">{{ $task->title }}</p>
+            @if ($task->source_app)
+                <p class="text-sm text-slate-600" data-task-source>
+                    @if ($task->source_url)
+                        <a href="{{ $task->source_url }}" target="_blank" rel="noopener noreferrer">{{ $task->sourceText() }} <span class="sr-only">{{ __('app.opens_new_tab') }}</span><span aria-hidden="true">↗</span></a>
+                    @else
+                        {{ $task->sourceText() }}
+                    @endif
+                </p>
+            @endif
             @if ($showPlan)
                 <p class="text-sm text-slate-600">
                     @can('view', $task->plan)

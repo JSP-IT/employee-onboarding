@@ -14,7 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * GET /api/suite/summary: the numbers that the JSP Business Suite dashboard shows for this application (integration
+ * GET /api/suite/summary: the numbers that the JSP-IT Business Suite dashboard shows for this application (integration
  * contract 1). The caller sends the person's access token from the provider; the numbers are counted with the
  * person's own permissions, exactly as the dashboard and the My tasks page count them.
  */

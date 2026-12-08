@@ -43,7 +43,7 @@ final class FakeOidcProvider
             'oidc.issuer' => self::ISSUER,
             'oidc.client_id' => $clientId,
             'oidc.client_secret' => 'test-secret',
-            'oidc.provider_name' => 'JSP Business Suite',
+            'oidc.provider_name' => 'JSP-IT Business Suite',
             'oidc.local_login' => $localLogin,
             'oidc.suite_url' => self::SUITE_URL,
         ]);

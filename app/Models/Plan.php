@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * An onboarding plan of one employee: stages and tasks copied from templates and adjusted for the person.
  *
  * @property int $id
- * @property bool $demo Added by the example data of JSP Business Suite (see App\Demo\SuiteDemo).
+ * @property bool $demo Added by the example data of JSP-IT Business Suite (see App\Demo\SuiteDemo).
  * @property string $employee_name
  * @property int|null $employee_user_id
  * @property string|null $job_title

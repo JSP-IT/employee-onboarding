@@ -40,7 +40,7 @@ final class Settings
         return ! self::enabled() || (bool) config('oidc.local_login');
     }
 
-    /** Address of the JSP Business Suite dashboard, or an empty string. */
+    /** Address of the JSP-IT Business Suite dashboard, or an empty string. */
     public static function suiteUrl(): string
     {
         return (string) config('oidc.suite_url');

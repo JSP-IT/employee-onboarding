@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
  * Application-wide settings, stored in a single row.
  *
  * @property int $id
- * @property bool $demo The example data of JSP Business Suite filled in the empty organisation name.
+ * @property bool $demo The example data of JSP-IT Business Suite filled in the empty organisation name.
  * @property string|null $organization_name
  * @property int $due_soon_days
  * @property int $retention_months

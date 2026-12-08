@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
- * @property bool $demo Added by the example data of JSP Business Suite (see App\Demo\SuiteDemo).
+ * @property bool $demo Added by the example data of JSP-IT Business Suite (see App\Demo\SuiteDemo).
  * @property int $template_stage_id
  * @property string $title
  * @property string|null $instructions

@@ -11,7 +11,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeOidcProvider;
 use Tests\TestCase;
 
-/** GET /api/suite/summary for the JSP Business Suite dashboard (integration contract 1). */
+/** GET /api/suite/summary for the JSP-IT Business Suite dashboard (integration contract 1). */
 class SuiteSummaryTest extends TestCase
 {
     use RefreshDatabase;

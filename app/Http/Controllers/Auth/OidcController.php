@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response as BaseResponse;
 
-/** Single sign-on with the authorization code flow, PKCE, state and nonce (JSP Business Suite integration contract 1). */
+/** Single sign-on with the authorization code flow, PKCE, state and nonce (JSP-IT Business Suite integration contract 1). */
 class OidcController extends Controller
 {
     /** Session key of the ID token, kept for signing out at the provider. */

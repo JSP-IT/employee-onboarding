@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
  * @property int $id
- * @property bool $demo Added by the example data of JSP Business Suite (see App\Demo\SuiteDemo).
+ * @property bool $demo Added by the example data of JSP-IT Business Suite (see App\Demo\SuiteDemo).
  * @property string $name
  * @property string|null $description
  * @property bool $is_active

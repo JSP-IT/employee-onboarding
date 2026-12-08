@@ -6,6 +6,25 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
+### Added
+
+- `GET /api/suite/tasks/targets` and `POST /api/suite/tasks`: other apps of JSP-IT Business Suite, such as Meeting
+  Minutes, send tasks into the onboardings in progress with the person's own access token. Supervisors get the
+  active plans they supervise as targets and administrators every active plan; employees get none and 403.
+- A sent task goes into the plan's current stage as an ordinary task, with its deadline (today or the start date
+  without one), its detail as instructions, and the active user whose email address matches the assignee as the
+  responsible person (the plan's employee or supervisor in their role); otherwise the person who sent it.
+- Tasks show where they came from, with a link: "From Meeting Minutes: Weekly meeting 7.12.2026".
+- An `Idempotency-Key` header makes sending a task safe to repeat: the same key from the same person gives the
+  earlier task.
+
+### Changed
+
+- The suite is now called JSP-IT Business Suite (it was JSP Business Suite).
+- Plan tasks get columns for their source and idempotency key (migration applied automatically).
+
 ## [0.4.0] - 2026-12-08
 
 ### Added
@@ -89,7 +108,8 @@ First release.
 - Docker image and Compose setup with a scheduler service; SQLite by default, PostgreSQL supported.
 - Sample data with five example templates (`SEED_DEMO_DATA=true` or `php artisan db:seed`).
 
-[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/JSP-IT/employee-onboarding/compare/v0.2.0...v0.2.1
