@@ -33,7 +33,7 @@ return [
         'onboarding' => 'Perehdytys: :name',
         'starts' => 'Ensimmäinen työpäivä: :name',
         'done' => 'Tehtävä tehty: :title',
-        'done_by' => 'Tekijä: :name',
+        'done_by' => 'Kuittasi :name',
     ],
     'tasks' => [
         'start' => 'Aloituspäivä :date',

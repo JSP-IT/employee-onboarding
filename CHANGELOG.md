@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-08
+
+### Changed
+
+- Clearer Finnish in the JSP-IT Business Suite dashboard's feed: a completed task says "Kuittasi Maija Virtanen" instead of "Tekijä: Maija Virtanen".
+
 ## [0.5.0] - 2026-12-08
 
 ### Added
@@ -108,7 +114,8 @@ First release.
 - Docker image and Compose setup with a scheduler service; SQLite by default, PostgreSQL supported.
 - Sample data with five example templates (`SEED_DEMO_DATA=true` or `php artisan db:seed`).
 
-[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/JSP-IT/employee-onboarding/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.2.1...v0.3.0
