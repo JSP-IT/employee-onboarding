@@ -15,7 +15,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
-> **Status: v0.4.0.** Adds the agenda of a date range and removable example data for the [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite). See the [changelog](CHANGELOG.md).
+> **Status: v0.4.0.** Adds the agenda of a date range and removable example data for the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite). See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -24,7 +24,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 - [Quick start](#quick-start)
 - [Usage](#usage)
 - [Roles](#roles)
-- [Single sign-on and JSP Business Suite](#single-sign-on-and-jsp-business-suite)
+- [Single sign-on and JSP-IT Business Suite](#single-sign-on-and-jsp-it-business-suite)
 - [Onboarding examples](#onboarding-examples)
 - [How deadlines are calculated](#how-deadlines-are-calculated)
 - [Privacy considerations](#privacy-considerations)
@@ -64,7 +64,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
   download their own data.
 - **Finnish and English** user interface and PDF reports; each user chooses their language.
 - **Single sign-on** (optional) with Keycloak, Microsoft Entra ID or any other OpenID Connect provider, and a summary
-  for the [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard.
+  for the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard.
 - **Self-hosted**: one Docker image (web application and scheduler), SQLite by default, PostgreSQL supported.
 
 ## Screenshots
@@ -212,10 +212,10 @@ php artisan serve                  # http://localhost:8000
 - The last active administrator cannot be demoted, deactivated or deleted in the user administration (roles that
   come from single sign-on are applied as they are).
 
-## Single sign-on and JSP Business Suite
+## Single sign-on and JSP-IT Business Suite
 
 Employee Onboarding can sign people in through an OpenID Connect provider such as Keycloak, Microsoft Entra ID or
-any other standard provider. In [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite) this is set up
+any other standard provider. In [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) this is set up
 for you: one sign-in for all the suite's apps, the suite dashboard shows Employee Onboarding's numbers and, in its
 "Today" feed, the day's tasks and first days, the suite's calendars show the deadlines, sessions and first days, and
 the suite's administrators can fill every app with example data and remove it again.
@@ -347,12 +347,12 @@ All settings are environment variables (or `.env` lines). The most important one
 | `SEED_DEMO_DATA` | `false` | Docker: add the sample data to an empty database at start-up. |
 | `RUN_MIGRATIONS` | `true` | Docker: run database migrations at start-up. |
 | `HTTP_PORT` | `8080` | Compose: host port of the application. |
-| `OIDC_ISSUER` | *(none)* | Single sign-on provider, for example `https://auth.example.com/realms/jsp-suite`. Turns single sign-on on; the redirect addresses are built from `APP_URL`. See [Single sign-on](#single-sign-on-and-jsp-business-suite). |
+| `OIDC_ISSUER` | *(none)* | Single sign-on provider, for example `https://auth.example.com/realms/jsp-suite`. Turns single sign-on on; the redirect addresses are built from `APP_URL`. See [Single sign-on](#single-sign-on-and-jsp-it-business-suite). |
 | `OIDC_CLIENT_ID` | `employee-onboarding` | The application's client id at the provider. |
 | `OIDC_CLIENT_SECRET` | *(none)* | The client secret (or `OIDC_CLIENT_SECRET_FILE` with the path of a file that holds it). |
-| `OIDC_PROVIDER_NAME` | *(none)* | Name on the sign-in button, for example `JSP Business Suite`. |
+| `OIDC_PROVIDER_NAME` | *(none)* | Name on the sign-in button, for example `JSP-IT Business Suite`. |
 | `AUTH_LOCAL_LOGIN` | `true` | `false` turns off password sign-in, first-run setup and user and password management when single sign-on is on. |
-| `SUITE_URL` | *(none)* | Address of the JSP Business Suite dashboard, linked from the header. |
+| `SUITE_URL` | *(none)* | Address of the JSP-IT Business Suite dashboard, linked from the header. |
 
 Organisation name, the due-soon days and the retention period are changed in **Settings**.
 
@@ -391,7 +391,7 @@ app/
   Onboarding/       deadlines, plan builder, completion rules, progress, data export
   Reports/          PDF writer and completion report
   Http/Controllers/ pages and actions        Policies/ permissions
-  Oidc/             single sign-on (OpenID Connect); Http/Controllers/Api: the JSP Business Suite endpoints
+  Oidc/             single sign-on (OpenID Connect); Http/Controllers/Api: the JSP-IT Business Suite endpoints
   Demo/             example templates and the suite's removable example data
   Models/ Enums/ Support/ Console/Commands/
 lang/fi, lang/en    translations

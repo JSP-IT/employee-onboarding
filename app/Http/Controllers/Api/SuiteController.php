@@ -17,7 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * What the JSP Business Suite endpoints (integration contract 1) share: the person from the bearer access token, the
+ * What the JSP-IT Business Suite endpoints (integration contract 1) share: the person from the bearer access token, the
  * language from Accept-Language, the uncached JSON answers, the days and time zone of the feed and the agenda, and
  * their items. The endpoints are there only with single sign-on on.
  */

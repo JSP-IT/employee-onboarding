@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * The fictional example content in Finnish or English that the sample data (DemoDataSeeder) and the example data of
- * JSP Business Suite (SuiteDemo) share: five onboarding templates, and the helpers that bring the plans made from
+ * JSP-IT Business Suite (SuiteDemo) share: five onboarding templates, and the helpers that bring the plans made from
  * them to life.
  */
 final class SampleContent

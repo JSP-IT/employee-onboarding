@@ -4,7 +4,7 @@ return [
     'button' => 'Kirjaudu kertakirjautumisella',
     'button_named' => 'Kirjaudu: :name',
     'or_password' => 'Tai kirjaudu sähköpostiosoitteella ja salasanalla:',
-    'suite_link' => 'JSP Business Suite',
+    'suite_link' => 'JSP-IT Business Suite',
     'error_title' => 'Kirjautuminen ei onnistunut',
     'failed' => 'Kertakirjautuminen ei onnistunut. Yritä uudelleen.',
     'unavailable' => 'Kirjautumispalveluun ei juuri nyt saada yhteyttä. Yritä hetken päästä uudelleen.',

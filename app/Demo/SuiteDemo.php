@@ -20,7 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The example data that JSP Business Suite adds for trying the suite (POST /api/suite/demo) and removes again
+ * The example data that JSP-IT Business Suite adds for trying the suite (POST /api/suite/demo) and removes again
  * (DELETE): the five example templates and ten onboarding plans of a small Finnish company, with five fictitious
  * people who cannot sign in. Every row it adds has `demo` set, and only those rows are removed. The administrator
  * who adds the data supervises some of the plans and is responsible for some of the tasks, so their own numbers and

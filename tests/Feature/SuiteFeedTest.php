@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeOidcProvider;
 use Tests\TestCase;
 
-/** GET /api/suite/feed for the "Today" feed of the JSP Business Suite dashboard (integration contract 1). */
+/** GET /api/suite/feed for the "Today" feed of the JSP-IT Business Suite dashboard (integration contract 1). */
 class SuiteFeedTest extends TestCase
 {
     use RefreshDatabase;

@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * GET /api/suite/feed: the person's day for the "Today" feed of the JSP Business Suite dashboard (integration
+ * GET /api/suite/feed: the person's day for the "Today" feed of the JSP-IT Business Suite dashboard (integration
  * contract 1). Agenda (see AgendaItems, shared with the agenda endpoint): the open tasks the person is responsible for
  * (as on the My tasks page) that are due on the day or scheduled during it, and the first days of the new employees
  * whose plans the person can open. Activity: the tasks completed during the day in the plans the person can open.

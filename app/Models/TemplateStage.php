@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
- * @property bool $demo Added by the example data of JSP Business Suite (see App\Demo\SuiteDemo).
+ * @property bool $demo Added by the example data of JSP-IT Business Suite (see App\Demo\SuiteDemo).
  * @property int $template_id
  * @property string $name
  * @property string|null $description

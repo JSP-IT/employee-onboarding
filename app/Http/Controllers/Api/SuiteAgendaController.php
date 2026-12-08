@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 /**
  * GET /api/suite/agenda?from=YYYY-MM-DD&to=YYYY-MM-DD&tz=<IANA zone>: the agenda items of the feed for every day from
- * `from` to `to` (at most 92 days), for the calendars of JSP Business Suite. The items and their ids are the same as in
+ * `from` to `to` (at most 92 days), for the calendars of JSP-IT Business Suite. The items and their ids are the same as in
  * the feed of each day (see AgendaItems), so a client can merge the two.
  */
 class SuiteAgendaController extends SuiteController

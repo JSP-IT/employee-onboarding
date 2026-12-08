@@ -4,7 +4,7 @@ return [
     'button' => 'Sign in with single sign-on',
     'button_named' => 'Sign in with :name',
     'or_password' => 'Or sign in with your email address and password:',
-    'suite_link' => 'JSP Business Suite',
+    'suite_link' => 'JSP-IT Business Suite',
     'error_title' => 'Sign-in did not succeed',
     'failed' => 'Single sign-on did not succeed. Please try again.',
     'unavailable' => 'The sign-in service is not reachable right now. Please try again in a moment.',
