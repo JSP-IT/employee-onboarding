@@ -61,14 +61,15 @@ class TemplateController extends Controller
     public function duplicate(Request $request, Template $template): RedirectResponse
     {
         $copy = DB::transaction(function () use ($request, $template) {
-            $copy = $template->replicate(['created_by_id']);
+            // A copy is the user's own, also of an example template.
+            $copy = $template->replicate(['created_by_id', 'demo']);
             $copy->name = mb_substr(__('templates.copy_of', ['name' => $template->name]), 0, 150);
             $copy->created_by_id = $request->user()->id;
             $copy->save();
             foreach ($template->stages()->with('tasks')->get() as $stage) {
                 $stageCopy = $copy->stages()->create($stage->only(['name', 'description', 'position']));
                 foreach ($stage->tasks as $task) {
-                    $stageCopy->tasks()->create($task->replicate(['template_stage_id'])->getAttributes());
+                    $stageCopy->tasks()->create($task->replicate(['template_stage_id', 'demo'])->getAttributes());
                 }
             }
 

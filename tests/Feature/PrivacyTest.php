@@ -133,7 +133,7 @@ class PrivacyTest extends TestCase
 
         $this->assertEqualsCanonicalizing([
             'id', 'employee_name', 'employee_user_id', 'job_title', 'team', 'start_date', 'supervisor_id', 'welcome_message',
-            'status', 'completed_at', 'archived_at', 'created_by_id', 'created_at', 'updated_at',
+            'status', 'completed_at', 'archived_at', 'created_by_id', 'created_at', 'updated_at', 'demo',
         ], $columns);
         $this->assertArrayNotHasKey('password', User::factory()->make()->toArray());
     }

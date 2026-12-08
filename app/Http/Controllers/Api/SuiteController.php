@@ -18,8 +18,8 @@ use Illuminate\Http\Request;
 
 /**
  * What the JSP Business Suite endpoints (integration contract 1) share: the person from the bearer access token, the
- * language from Accept-Language, the uncached JSON answers and the day and items of the feed. The endpoints are there
- * only with single sign-on on.
+ * language from Accept-Language, the uncached JSON answers, the days and time zone of the feed and the agenda, and
+ * their items. The endpoints are there only with single sign-on on.
  */
 abstract class SuiteController extends Controller
 {
@@ -80,16 +80,34 @@ abstract class SuiteController extends Controller
      */
     protected function day(Request $request): CarbonImmutable|JsonResponse
     {
+        $zone = $this->zone($request);
+        if ($zone instanceof JsonResponse) {
+            return $zone;
+        }
+        $day = self::date($request->query('date', CarbonImmutable::now($zone)->toDateString()), $zone);
+
+        return $day ?? $this->error(400, 'invalid date');
+    }
+
+    /** The IANA time zone `tz`, by default the application's time zone, or the 400 response for an invalid one. */
+    protected function zone(Request $request): string|JsonResponse
+    {
         $zone = $request->query('tz', config('app.timezone'));
         if (! is_string($zone) || ! in_array($zone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
             return $this->error(400, 'invalid tz');
         }
-        $date = $request->query('date', CarbonImmutable::now($zone)->toDateString());
-        if (! is_string($date) || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) !== 1 || ! checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
-            return $this->error(400, 'invalid date');
+
+        return $zone;
+    }
+
+    /** The start of the day $value (YYYY-MM-DD) in the time zone $zone, or null when $value is not such a date. */
+    protected static function date(mixed $value, string $zone): ?CarbonImmutable
+    {
+        if (! is_string($value) || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) !== 1 || ! checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return null;
         }
 
-        return CarbonImmutable::parse($date, $zone)->startOfDay();
+        return CarbonImmutable::parse($value, $zone)->startOfDay();
     }
 
     /**

@@ -24,7 +24,8 @@ class PurgeArchivedPlans extends Command
         }
 
         $cutoff = now()->subMonthsNoOverflow($settings->retention_months);
-        $plans = Plan::query()->status(PlanStatus::Archived)->where('archived_at', '<', $cutoff)->get();
+        // The example data of JSP Business Suite is left alone: it is removed as a whole (DELETE /api/suite/demo).
+        $plans = Plan::query()->status(PlanStatus::Archived)->where('demo', false)->where('archived_at', '<', $cutoff)->get();
         foreach ($plans as $plan) {
             $this->line(($this->option('dry-run') ? 'Would delete' : 'Deleting')." plan {$plan->id} (archived {$plan->archived_at?->toDateString()})");
             if (! $this->option('dry-run')) {

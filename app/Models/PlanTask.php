@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
+ * @property bool $demo Added by the example data of JSP Business Suite (see App\Demo\SuiteDemo).
  * @property int $plan_id
  * @property int $plan_stage_id
  * @property string $title
@@ -44,6 +45,7 @@ class PlanTask extends Model
     protected function casts(): array
     {
         return [
+            'demo' => 'boolean',
             'kind' => TaskKind::class,
             'responsible' => Responsible::class,
             'due_date' => DateOnly::class,

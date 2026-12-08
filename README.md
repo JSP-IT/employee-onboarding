@@ -15,7 +15,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
-> **Status: v0.3.0.** Adds the day's tasks, first days and completed tasks to the "Today" feed of the [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard. See the [changelog](CHANGELOG.md).
+> **Status: v0.4.0.** Adds the agenda of a date range and removable example data for the [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite). See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -111,7 +111,7 @@ Use another host port with `HTTP_PORT=8090 docker compose up -d`. Put the applic
 terminates HTTPS when it is reachable from other machines, and set `TRUSTED_PROXIES` to the proxy's address.
 
 Ready-made images for `linux/amd64` and `linux/arm64` are published with each release as
-`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.3.0`, or `0.3` for the latest 0.3 release).
+`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.4.0`, or `0.4` for the latest 0.4 release).
 
 ### Sample data
 
@@ -142,13 +142,13 @@ run `docker compose down -v`, which **deletes all data**.
 Requirements: PHP 8.4 or 8.5 with the `intl`, `pdo_sqlite` (or `pdo_pgsql`), `mbstring` and `zlib` extensions, and
 a web server that runs PHP (Apache, nginx with PHP-FPM, Caddy).
 
-1. Download `employee-onboarding-v0.3.0.tar.gz` (or `.zip`) from the
+1. Download `employee-onboarding-v0.4.0.tar.gz` (or `.zip`) from the
    [releases](https://github.com/JSP-IT/employee-onboarding/releases) and check it against `SHA256SUMS`. The archive
    contains the PHP dependencies and the built assets.
 2. Extract it and prepare the application:
 
    ```bash
-   cd employee-onboarding-v0.3.0
+   cd employee-onboarding-v0.4.0
    cp .env.example .env            # then edit APP_URL, APP_ENV=production, APP_DEBUG=false
    php artisan key:generate
    touch database/database.sqlite
@@ -216,8 +216,9 @@ php artisan serve                  # http://localhost:8000
 
 Employee Onboarding can sign people in through an OpenID Connect provider such as Keycloak, Microsoft Entra ID or
 any other standard provider. In [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite) this is set up
-for you: one sign-in for all the suite's apps, and the suite dashboard shows Employee Onboarding's numbers and, in its
-"Today" feed, the day's tasks and first days.
+for you: one sign-in for all the suite's apps, the suite dashboard shows Employee Onboarding's numbers and, in its
+"Today" feed, the day's tasks and first days, the suite's calendars show the deadlines, sessions and first days, and
+the suite's administrators can fill every app with example data and remove it again.
 
 Register Employee Onboarding at the provider as a confidential client with:
 
@@ -251,6 +252,24 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   during it (at their time), the first days of the new employees whose plans the person can open, and the tasks
   completed during the day in those plans, with who completed them. Without `date` and `tz` it uses today in the
   application's time zone (`APP_TIMEZONE`).
+- **Suite agenda.** `GET /api/suite/agenda?from=YYYY-MM-DD&to=YYYY-MM-DD&tz=<time zone>` gives the feed's day items
+  (tasks due or scheduled, first days) for every day from `from` to `to`, at most 92 days and 500 items, sorted by
+  time, with the same tokens, roles and permissions as the feed. An item has the same id as in the feed of its day.
+  A task scheduled on another day than its deadline is at its time as `task:<id>`, and its deadline is the all-day
+  item `task:<id>:due`. A missing or invalid `from`, `to` or `tz`, `to` before `from` or a longer range gives 400.
+- **Suite example data.** `GET /api/suite/demo` (any role) tells whether example data is there and how many rows it
+  has; `POST /api/suite/demo?tz=<time zone>` (`admin` only) replaces it with a fresh set and `DELETE` (`admin`
+  only) removes it. The example data is a small Finnish company's onboarding in the language of `Accept-Language`:
+  the five [example templates](#onboarding-examples), ten plans (in progress with overdue, unconfirmed and today's
+  tasks, starting today and in the coming weeks, completed and archived) and five fictitious people
+  (`firstname.lastname@demo.invalid`) who cannot sign in. The administrator who adds it supervises some of the plans
+  and gives the company introduction sessions, so their own numbers and feed show something; dates are relative to
+  today in `tz`. Every example row is marked in the database (a `demo` column), and only marked rows are removed:
+  real plans and tasks that refer to an example person are kept and move to the administrator or the plan's
+  supervisor, as when a user is deleted. An empty organisation name is filled in and emptied again. The example
+  data never triggers anything real: Employee Onboarding sends no email or notifications at all (so nothing ever
+  goes to the example people's `.invalid` addresses), and the scheduled purge of archived plans leaves the example
+  plans alone. The suite's summary, feed and agenda show the example data like any other.
 
 ## Onboarding examples
 
@@ -372,7 +391,8 @@ app/
   Onboarding/       deadlines, plan builder, completion rules, progress, data export
   Reports/          PDF writer and completion report
   Http/Controllers/ pages and actions        Policies/ permissions
-  Oidc/             single sign-on (OpenID Connect); Http/Controllers/Api: the JSP Business Suite summary and feed
+  Oidc/             single sign-on (OpenID Connect); Http/Controllers/Api: the JSP Business Suite endpoints
+  Demo/             example templates and the suite's removable example data
   Models/ Enums/ Support/ Console/Commands/
 lang/fi, lang/en    translations
 resources/views     Blade templates          resources/css, resources/js

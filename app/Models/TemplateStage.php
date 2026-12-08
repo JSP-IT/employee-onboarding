@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
+ * @property bool $demo Added by the example data of JSP Business Suite (see App\Demo\SuiteDemo).
  * @property int $template_id
  * @property string $name
  * @property string|null $description
@@ -20,6 +21,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['name', 'description', 'position'])]
 class TemplateStage extends Model
 {
+    protected function casts(): array
+    {
+        return ['demo' => 'boolean'];
+    }
+
     /** @return BelongsTo<Template, $this> */
     public function template(): BelongsTo
     {
