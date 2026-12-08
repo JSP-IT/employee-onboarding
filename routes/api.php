@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\SuiteDemoController;
 use App\Http\Controllers\Api\SuiteFeedController;
 use App\Http\Controllers\Api\SuiteSummaryController;
 use App\Http\Controllers\Api\SuiteTaskController;
+use App\Http\Controllers\Api\SuiteTransferController;
 use Illuminate\Support\Facades\Route;
 
 // Stateless: no session, cookies or CSRF token. The caller authenticates with a bearer access token.
@@ -19,4 +20,10 @@ Route::controller(SuiteDemoController::class)->group(function () {
 Route::controller(SuiteTaskController::class)->group(function () {
     Route::get('/suite/tasks/targets', 'targets')->name('suite.tasks.targets');
     Route::post('/suite/tasks', 'store')->name('suite.tasks.store');
+});
+// Moving to another suite installation. The import takes a large body (see docker/apache.conf).
+Route::controller(SuiteTransferController::class)->group(function () {
+    Route::get('/suite/export', 'export')->name('suite.export');
+    Route::get('/suite/import', 'status')->name('suite.import');
+    Route::post('/suite/import', 'import');
 });

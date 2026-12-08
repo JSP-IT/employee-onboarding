@@ -13,8 +13,8 @@ We aim to acknowledge reports within 5 business days and will agree on a fix and
 
 | Version | Supported |
 | --- | --- |
-| 0.5.x | Yes |
-| < 0.5 | No |
+| 0.6.x | Yes |
+| < 0.6 | No |
 
 ## Scope
 
@@ -37,13 +37,18 @@ denial of service through a single request.
   are checked for their signature (keys from the provider's `jwks_uri`), issuer, audience, expiry and nonce. People
   are linked to users by the provider's subject, or by an email address only when the provider has verified it.
   Users created by single sign-on have no password. `GET /api/suite/summary`, `GET /api/suite/feed`,
-  `GET /api/suite/agenda`, `/api/suite/demo`, `GET /api/suite/tasks/targets` and `POST /api/suite/tasks` accept
-  only signed access tokens of the provider whose audience includes the application's client, and count or list
+  `GET /api/suite/agenda`, `/api/suite/demo`, `GET /api/suite/tasks/targets`, `POST /api/suite/tasks`,
+  `GET /api/suite/export` and `/api/suite/import` accept only signed access tokens of the provider whose audience includes the application's client, and count or list
   only what the person may see. Only administrators can add or remove the example data; its people have no
   password, no single sign-on subject and an `.invalid` address, and are never linked to a person who signs in.
   Tasks sent by another app are added only to plans that the person may change on the plan's page, with the
   person's own permissions. Their fields are checked for type and length; the link to the source must be an
   absolute `http` or `https` address and opens in a new tab without a referrer, and every text is shown escaped.
+- **Moving to another suite installation:** only administrators can export all data or import it. The export
+  contains no passwords, sessions, single sign-on subjects or example data. The import works only while the
+  application has no templates or plans of its own, checks the whole document before writing anything, writes
+  everything in one transaction, and creates the people who are not there yet without a password and with the
+  `employee` role: they get their role from their first single sign-on.
 - **Sessions:** stored in the database, encrypted, `HttpOnly`, `SameSite=Strict` cookies (`Secure` with
   `SESSION_SECURE_COOKIE=true`), expiring after `SESSION_LIFETIME` minutes of inactivity. The session is
   regenerated at sign-in. Deactivating or deleting a user ends their sessions; changing a password signs the user

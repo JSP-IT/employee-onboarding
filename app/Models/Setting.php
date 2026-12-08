@@ -15,13 +15,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $due_soon_days
  * @property int $retention_months
  * @property CarbonImmutable|null $last_purge_at
+ * @property string|null $suite_import_id The `exportId` of the last suite import (see App\Transfer\SuiteImport).
+ * @property CarbonImmutable|null $suite_imported_at
  */
 #[Fillable(['organization_name', 'due_soon_days', 'retention_months'])]
 class Setting extends Model
 {
     protected function casts(): array
     {
-        return ['demo' => 'boolean', 'due_soon_days' => 'integer', 'retention_months' => 'integer', 'last_purge_at' => 'immutable_datetime'];
+        return ['demo' => 'boolean', 'due_soon_days' => 'integer', 'retention_months' => 'integer', 'last_purge_at' => 'immutable_datetime', 'suite_imported_at' => 'immutable_datetime'];
     }
 
     public static function current(): self
