@@ -99,7 +99,7 @@
                             <a href="{{ route('plans.tasks.create', [$plan, 'stage' => $stage->id]) }}" class="btn btn-secondary btn-sm">+ {{ __('plans.actions.add_task') }}</a>
                             <details class="relative">
                                 <summary class="btn btn-secondary btn-sm cursor-pointer list-none">⋯ <span class="sr-only">{{ __('plans.stages.rename') }}: {{ $stage->name }}</span></summary>
-                                <div class="absolute right-0 z-10 mt-2 w-72 space-y-3 rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
+                                <div class="absolute right-0 z-10 mt-2 w-72 space-y-3 rounded-lg border border-slate-200 bg-surface p-3 shadow-lg">
                                     <form method="POST" action="{{ route('plan-stages.update', $stage) }}" class="space-y-2">
                                         @csrf
                                         @method('PUT')

@@ -4,13 +4,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ isset($title) ? $title.' · ' : '' }}{{ __('app.name') }}</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen">
-<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">{{ __('app.skip_to_content') }}</a>
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">{{ __('app.skip_to_content') }}</a>
 @auth
     @php
         $user = auth()->user();
@@ -27,7 +28,7 @@
             ['settings', 'settings', __('app.nav.settings')],
         ];
     @endphp
-    <header class="bg-brand-900 text-white">
+    <header class="bg-header text-white">
         <div class="container-page flex h-16 items-center gap-4">
             @if (\App\Oidc\Settings::suiteUrl() !== '')
                 <a href="{{ \App\Oidc\Settings::suiteUrl() }}/" class="nav-link whitespace-nowrap text-sm"><span aria-hidden="true">←</span> {{ __('sso.suite_link') }}</a>
@@ -52,7 +53,7 @@
                     <summary class="nav-link cursor-pointer list-none">
                         <span class="sr-only">{{ __('app.nav.account_menu') }}:</span> {{ auth()->user()->name }} <span aria-hidden="true">▾</span>
                     </summary>
-                    <div class="absolute right-0 z-20 mt-2 w-60 rounded-lg border border-slate-200 bg-white p-2 text-sm text-slate-800 shadow-lg">
+                    <div class="absolute right-0 z-20 mt-2 w-60 rounded-lg border border-slate-200 bg-surface p-2 text-sm text-slate-800 shadow-lg">
                         <p class="px-2 py-1 text-xs text-slate-500">{{ auth()->user()->email }} · {{ auth()->user()->role->label() }}</p>
                         <a href="{{ route('account') }}" class="block rounded px-2 py-1.5 text-slate-800 hover:bg-slate-100">{{ __('app.nav.account') }}</a>
                         <form method="POST" action="{{ route('logout') }}">

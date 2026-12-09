@@ -17,7 +17,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
-> **Status: v0.6.0.** A [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) can export all of the app's data and import it into another installation, for example when it moves to its own server. See the [changelog](CHANGELOG.md).
+> **Status: v0.6.1.** A dark theme: the app follows the device's light or dark setting. See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -65,6 +65,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 - **Personal data**: administrators can export everything about a person as JSON and delete it; every user can
   download their own data.
 - **Finnish and English** user interface and PDF reports; each user chooses their language.
+- **Dark theme**: follows the device's light or dark setting. Printed pages and the PDF completion report stay light.
 - **Single sign-on** (optional) with Keycloak, Microsoft Entra ID or any other OpenID Connect provider, a summary
   for the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard, and tasks sent from the
   suite's other apps (for example a meeting's action items), which show where they came from, and moving all data
@@ -115,7 +116,7 @@ Use another host port with `HTTP_PORT=8090 docker compose up -d`. Put the applic
 terminates HTTPS when it is reachable from other machines, and set `TRUSTED_PROXIES` to the proxy's address.
 
 Ready-made images for `linux/amd64` and `linux/arm64` are published with each release as
-`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.6.0`, or `0.6` for the latest 0.6 release).
+`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.6.1`, or `0.6` for the latest 0.6 release).
 
 ### Sample data
 
@@ -146,13 +147,13 @@ run `docker compose down -v`, which **deletes all data**.
 Requirements: PHP 8.4 or 8.5 with the `intl`, `pdo_sqlite` (or `pdo_pgsql`), `mbstring` and `zlib` extensions, and
 a web server that runs PHP (Apache, nginx with PHP-FPM, Caddy).
 
-1. Download `employee-onboarding-v0.6.0.tar.gz` (or `.zip`) from the
+1. Download `employee-onboarding-v0.6.1.tar.gz` (or `.zip`) from the
    [releases](https://github.com/JSP-IT/employee-onboarding/releases) and check it against `SHA256SUMS`. The archive
    contains the PHP dependencies and the built assets.
 2. Extract it and prepare the application:
 
    ```bash
-   cd employee-onboarding-v0.6.0
+   cd employee-onboarding-v0.6.1
    cp .env.example .env            # then edit APP_URL, APP_ENV=production, APP_DEBUG=false
    php artisan key:generate
    touch database/database.sqlite
