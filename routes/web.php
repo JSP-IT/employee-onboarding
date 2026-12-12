@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\SetupController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MyTasksController;
+use App\Http\Controllers\PlanBookingController;
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\PlanExportController;
 use App\Http\Controllers\PlanStageController;
@@ -47,6 +48,9 @@ Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
     });
     Route::get('/plans/{plan}/report', [PlanExportController::class, 'report'])->name('plans.report');
     Route::get('/plans/{plan}/data', [PlanExportController::class, 'data'])->name('plans.data');
+    // A desk or room from Office Booking for the newcomer's first days (only with SUITE_BOOKING_URL).
+    Route::post('/plans/{plan}/bookings', [PlanBookingController::class, 'store'])->name('plans.bookings.store');
+    Route::delete('/plan-bookings/{booking}', [PlanBookingController::class, 'destroy'])->name('plan-bookings.destroy');
     Route::post('/plans/{plan}/stages', [PlanStageController::class, 'store'])->name('plans.stages.store');
     Route::put('/plan-stages/{stage}', [PlanStageController::class, 'update'])->name('plan-stages.update');
     Route::delete('/plan-stages/{stage}', [PlanStageController::class, 'destroy'])->name('plan-stages.destroy');

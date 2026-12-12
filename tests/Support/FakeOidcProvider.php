@@ -33,6 +33,15 @@ final class FakeOidcProvider
     /** @var list<string> */
     public array $requestedUrls = [];
 
+    /** The refresh token that the token endpoint takes now. */
+    public ?string $refreshToken = null;
+
+    /** How many times the access token was refreshed. */
+    public int $refreshes = 0;
+
+    /** The token endpoint refuses every refresh token, as after the provider's session ended. */
+    public bool $refuseRefresh = false;
+
     private function __construct(public readonly string $clientId) {}
 
     /** Turns single sign-on on with this provider. */
@@ -120,13 +129,24 @@ final class FakeOidcProvider
     private function tokenResponse(Request $request): mixed
     {
         $this->tokenRequests[] = $request;
+        if ($request['grant_type'] === 'refresh_token') {
+            if ($this->refuseRefresh || $request['refresh_token'] !== $this->refreshToken) {
+                return Http::response(['error' => 'invalid_grant'], 400);
+            }
+            $this->refreshes++;
+            // Like Keycloak, a refresh gives a new refresh token as well.
+            $this->refreshToken = 'refresh-'.($this->refreshes + 1);
+
+            return Http::response(['access_token' => 'access-'.($this->refreshes + 1), 'token_type' => 'Bearer', 'expires_in' => 300, 'refresh_token' => $this->refreshToken]);
+        }
         $token = $this->nextIdToken;
         $this->nextIdToken = null;
         if ($token === null || $request['grant_type'] !== 'authorization_code') {
             return Http::response(['error' => 'invalid_grant'], 400);
         }
+        $this->refreshToken = 'refresh-1';
 
-        return Http::response(['access_token' => 'access', 'token_type' => 'Bearer', 'expires_in' => 300, 'id_token' => $token]);
+        return Http::response(['access_token' => 'access-1', 'token_type' => 'Bearer', 'expires_in' => 300, 'refresh_token' => 'refresh-1', 'id_token' => $token]);
     }
 
     /** @return array{pem: string, jwk: array<string, string>} */

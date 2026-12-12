@@ -6,11 +6,26 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-12
+
 ### Added
 
 - `GET /api/suite/tasks?ids=…`: the status of tasks sent from other apps of JSP-IT Business Suite (`open`, `done`
   or `cancelled`, with when it was done), so that Meeting Minutes can follow its action items. Any role; only the
   tasks whose plan the person may open.
+- Workspace for the first days: with `SUITE_BOOKING_URL` and single sign-on, the supervisor of an onboarding in
+  progress (or an administrator) sees which desks or rooms of the suite's Office Booking are free on each of the
+  newcomer's first 1 to 5 working days, books one for every day, and sees and cancels the bookings on the plan's
+  page. The calls use the person's own access token; days that fail are told with the reason and can be tried
+  again, and the booked days are kept.
+- The access and refresh tokens of a single sign-on are kept in the encrypted server-side session for these calls,
+  refreshed shortly before they expire, and discarded at sign-out.
+- The bookings are in the plan's JSON export and in the suite export and import (`data.planBookings`), with their
+  links rewritten like the other links to suite apps.
+
+### Changed
+
+- A new table for the bookings (migration applied automatically).
 
 ## [0.6.1] - 2026-12-08
 

@@ -35,6 +35,10 @@ return [
     // Address of the JSP-IT Business Suite dashboard, linked from the header. Empty hides the link.
     'suite_url' => rtrim(trim((string) env('SUITE_URL', '')), '/'),
 
+    // Internal address of Office Booking in JSP-IT Business Suite, e.g. http://office-booking:8080. With single sign-on
+    // it turns on booking a desk or room for a newcomer's first days on the plan's page. Empty hides it.
+    'booking_url' => rtrim(trim((string) env('SUITE_BOOKING_URL', '')), '/'),
+
     // Seconds that the provider's discovery document and signing keys are cached.
     'cache_seconds' => 300,
 ];

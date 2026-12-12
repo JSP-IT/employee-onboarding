@@ -46,6 +46,18 @@ final class Settings
         return (string) config('oidc.suite_url');
     }
 
+    /** Internal address of Office Booking (SUITE_BOOKING_URL) without a trailing slash, or an empty string. */
+    public static function bookingUrl(): string
+    {
+        return (string) config('oidc.booking_url');
+    }
+
+    /** Booking from Office Booking is on: single sign-on (for the person's own token) and Office Booking's address. */
+    public static function bookingEnabled(): bool
+    {
+        return self::enabled() && self::bookingUrl() !== '';
+    }
+
     /** The application's public base URL (APP_URL) without a trailing slash. */
     public static function baseUrl(): string
     {
@@ -104,6 +116,9 @@ final class Settings
         }
         if (self::suiteUrl() !== '' && ! self::isHttpUrl(self::suiteUrl())) {
             $problems[] = 'SUITE_URL must start with https:// or http://.';
+        }
+        if (self::bookingUrl() !== '' && ! self::isHttpUrl(self::bookingUrl())) {
+            $problems[] = 'SUITE_BOOKING_URL must start with https:// or http://.';
         }
 
         return $problems;

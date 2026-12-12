@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Booking\Workspace;
 use App\Enums\PlanStatus;
 use App\Models\Plan;
 use App\Models\Setting;
@@ -76,9 +77,12 @@ class PlanController extends Controller
         return redirect()->route('plans.show', $plan)->with('status', __('plans.created'));
     }
 
-    public function show(Request $request, Plan $plan): View
+    public function show(Request $request, Plan $plan, Workspace $workspace): View
     {
         Gate::authorize('view', $plan);
+        // A desk or room from Office Booking for the first days: asked before the plan is loaded, as it may change the
+        // bookings.
+        $booking = Workspace::allowed($request->user(), $plan) ? $workspace->panel($request, $plan) : null;
         $plan->load(['stages.tasks.responsibleUser', 'stages.tasks.completedBy', 'stages.tasks.confirmedBy', 'supervisor', 'employee', 'tasks']);
         foreach ($plan->stages as $stage) {
             foreach ($stage->tasks as $task) {
@@ -92,6 +96,7 @@ class PlanController extends Controller
             'today' => CarbonImmutable::today(),
             'dueSoonDays' => Setting::current()->due_soon_days,
             'templates' => Gate::allows('update', $plan) ? Template::query()->active()->orderBy('name')->pluck('name', 'id') : collect(),
+            'workspace' => $booking,
         ]);
     }
 

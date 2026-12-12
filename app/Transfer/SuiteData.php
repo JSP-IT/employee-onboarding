@@ -13,7 +13,8 @@ use App\Onboarding\WorkingDays;
 /**
  * What Employee Onboarding's suite export holds (see SuiteExport and SuiteImport): the settings, the templates with
  * their stages and tasks, and the onboarding plans with their stages and tasks, including completions, confirmations
- * and the tasks that other suite apps sent (with their source and idempotency key).
+ * and the tasks that other suite apps sent (with their source and idempotency key), and the desks and rooms booked from
+ * Office Booking for the newcomers' first days.
  */
 final class SuiteData
 {
@@ -97,6 +98,22 @@ final class SuiteData
                 'idempotency_user_id' => '?user',
                 ...$timestamps,
             ], links: ['resource_url', 'source_url'], unique: [['idempotency_user_id', 'idempotency_key']]),
+            // Desks and rooms booked from Office Booking for a newcomer's first days, with the booking's address there.
+            new Table('planBookings', 'plan_bookings', [
+                'plan_id' => 'ref:plans',
+                'date' => 'date',
+                'attempt' => 'int:1:65535',
+                'booking_id' => 'string:80',
+                'resource_name' => 'string:150',
+                'resource_location' => '?text:150',
+                'resource_type' => 'in:desk:room',
+                'starts_at' => '?datetime',
+                'ends_at' => '?datetime',
+                'status' => 'in:active:cancelled',
+                'url' => '?url:500',
+                'booked_by_id' => '?user',
+                ...$timestamps,
+            ], links: ['url'], unique: [['plan_id', 'date', 'attempt']]),
         ];
     }
 
@@ -170,6 +187,7 @@ final class SuiteData
             $key === 'planTasks' && ! $range($row['due_date']) => 'dueDate is out of range',
             $key === 'planTasks' && $row['source_app'] !== null && preg_match('/^[a-z0-9-]{1,40}$/', $row['source_app']) !== 1 => 'sourceApp is not an app id',
             $key === 'planTasks' && $row['idempotency_key'] !== null && preg_match('/^[A-Za-z0-9_.:-]{1,80}$/', $row['idempotency_key']) !== 1 => 'idempotencyKey is not valid',
+            $key === 'planBookings' && preg_match('/^[A-Za-z0-9_.:-]{1,80}$/', $row['booking_id']) !== 1 => 'bookingId is not valid',
             default => null,
         };
     }

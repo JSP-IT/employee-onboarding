@@ -36,6 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read User|null $createdBy
  * @property-read Collection<int, PlanStage> $stages
  * @property-read Collection<int, PlanTask> $tasks
+ * @property-read Collection<int, PlanBooking> $bookings
  */
 #[Fillable(['employee_name', 'employee_user_id', 'job_title', 'team', 'start_date', 'supervisor_id', 'welcome_message'])]
 class Plan extends Model
@@ -79,6 +80,16 @@ class Plan extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(PlanTask::class);
+    }
+
+    /**
+     * The desks and rooms booked from Office Booking for the newcomer's first days, by day.
+     *
+     * @return HasMany<PlanBooking, $this>
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(PlanBooking::class)->orderBy('date')->orderBy('attempt');
     }
 
     public function isArchived(): bool

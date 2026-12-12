@@ -8,6 +8,13 @@ document.addEventListener('submit', (event) => {
     }
 });
 
+// After a form that returns to a part of the page (#workspace-result), move the focus there, so that screen readers
+// read what happened. Only elements marked with data-focus-target take the focus.
+const focusTarget = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+if (focusTarget && focusTarget.hasAttribute('data-focus-target') && focusTarget.textContent.trim() !== '') {
+    focusTarget.focus();
+}
+
 // Show only the fields that apply to the selected option: <div data-show-when="renewal_type" data-show-values="automatic manual">.
 function updateConditionalFields() {
     document.querySelectorAll('[data-show-when]').forEach((element) => {

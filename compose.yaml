@@ -19,6 +19,7 @@ services:
       OIDC_PROVIDER_NAME: ${OIDC_PROVIDER_NAME:-}
       AUTH_LOCAL_LOGIN: ${AUTH_LOCAL_LOGIN:-true}
       SUITE_URL: ${SUITE_URL:-}
+      SUITE_BOOKING_URL: ${SUITE_BOOKING_URL:-}
     volumes:
       - data:/data
     restart: unless-stopped

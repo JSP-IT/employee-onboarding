@@ -7,6 +7,7 @@ use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -48,20 +49,58 @@ final class OidcClient
     /**
      * Exchanges the callback's authorization code for tokens and validates the ID token.
      *
-     * @return array{0: Claims, 1: string} The claims and the raw ID token, which is kept for signing out.
+     * @return array{0: Claims, 1: string, 2: TokenSet|null} The claims, the raw ID token (kept for signing out) and
+     *                                                       the access and refresh tokens, if the provider gave them.
      *
      * @throws ProviderUnavailable
      * @throws InvalidToken
      */
     public function exchangeCode(string $code, string $verifier, string $nonce): array
     {
-        $discovery = $this->discovery();
-        $form = [
+        $response = $this->tokenRequest([
             'grant_type' => 'authorization_code',
             'code' => $code,
             'redirect_uri' => Settings::redirectUri(),
             'code_verifier' => $verifier,
-        ];
+        ]);
+        $idToken = $response->json('id_token');
+        if (! $response->successful() || ! is_string($idToken) || $idToken === '') {
+            $error = $response->json('error');
+            throw new InvalidToken('The provider gave no ID token: '.(is_string($error) ? $error : 'status '.$response->status()));
+        }
+
+        return [$this->verifyIdToken($idToken, $nonce), $idToken, TokenSet::fromResponse($response->json(), now()->getTimestamp())];
+    }
+
+    /**
+     * New tokens for a refresh token (grant_type=refresh_token). A provider that keeps the refresh token may leave it
+     * out of the answer; then the old one stays.
+     *
+     * @throws ProviderUnavailable
+     * @throws InvalidToken When the provider refuses the refresh token, for example after its session ended.
+     */
+    public function refresh(string $refreshToken): TokenSet
+    {
+        $response = $this->tokenRequest(['grant_type' => 'refresh_token', 'refresh_token' => $refreshToken]);
+        $tokens = $response->successful() ? TokenSet::fromResponse($response->json(), now()->getTimestamp(), $refreshToken) : null;
+        if ($tokens === null) {
+            $error = $response->json('error');
+            throw new InvalidToken('The provider refused the refresh token: '.(is_string($error) ? $error : 'status '.$response->status()));
+        }
+
+        return $tokens;
+    }
+
+    /**
+     * A request to the token endpoint with the client's credentials, as the provider takes them.
+     *
+     * @param  array<string, string>  $form
+     *
+     * @throws ProviderUnavailable
+     */
+    private function tokenRequest(array $form): Response
+    {
+        $discovery = $this->discovery();
         $request = $this->http()->asForm();
         $methods = $discovery['token_endpoint_auth_methods_supported'] ?? null;
         if (is_array($methods) && ! in_array('client_secret_basic', $methods, true) && in_array('client_secret_post', $methods, true)) {
@@ -78,13 +117,8 @@ final class OidcClient
         if ($response->serverError()) {
             throw new ProviderUnavailable("The token endpoint answered with status {$response->status()}.");
         }
-        $idToken = $response->json('id_token');
-        if (! $response->successful() || ! is_string($idToken) || $idToken === '') {
-            $error = $response->json('error');
-            throw new InvalidToken('The provider gave no ID token: '.(is_string($error) ? $error : 'status '.$response->status()));
-        }
 
-        return [$this->verifyIdToken($idToken, $nonce), $idToken];
+        return $response;
     }
 
     /**
