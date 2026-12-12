@@ -361,6 +361,27 @@ Response (201, or 200 for a repeated key); `assignee` is the email address of th
 }
 ```
 
+`GET /api/suite/tasks?ids=task:981,task:982` (any role) tells the sending app how its tasks are doing, so that
+Meeting Minutes can show it and finish its action item when the task is done:
+
+```json
+{
+  "contract": 1,
+  "app": "employee-onboarding",
+  "tasks": [
+    { "id": "task:981", "title": "Order the access card", "url": "https://onboarding.example.com/plans/12#task-981", "assignee": "maija.virtanen@example.com", "status": "done", "doneAt": "2026-12-14T13:20:00Z" }
+  ]
+}
+```
+
+- `ids` are 1 to 50 task ids as `POST` gave them, separated by commas; repeated ids count once. A missing, empty
+  or invalid list, or more than 50 ids, gives 400.
+- The answer has only the tasks that still exist and whose plan the person may open, in the order of `ids`. A
+  deleted task, or one the person may not see, is left out.
+- `status` is `done` when the task is finished (done, and confirmed by the employee when it asks for that),
+  `cancelled` when its onboarding was archived before that, and otherwise `open`. `doneAt` is when it was finished
+  (the confirmation, when the task asks for one) in UTC, or `null`.
+
 ### Suite export and import
 
 `GET /api/suite/export` gives all of the organisation's data as one JSON document (format

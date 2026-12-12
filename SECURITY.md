@@ -38,7 +38,7 @@ denial of service through a single request.
   are linked to users by the provider's subject, or by an email address only when the provider has verified it.
   Users created by single sign-on have no password. `GET /api/suite/summary`, `GET /api/suite/feed`,
   `GET /api/suite/agenda`, `/api/suite/demo`, `GET /api/suite/tasks/targets`, `POST /api/suite/tasks`,
-  `GET /api/suite/export` and `/api/suite/import` accept only signed access tokens of the provider whose audience includes the application's client, and count or list
+  `GET /api/suite/tasks`, `GET /api/suite/export` and `/api/suite/import` accept only signed access tokens of the provider whose audience includes the application's client, and count or list
   only what the person may see. Only administrators can add or remove the example data; its people have no
   password, no single sign-on subject and an `.invalid` address, and are never linked to a person who signs in.
   Tasks sent by another app are added only to plans that the person may change on the plan's page, with the

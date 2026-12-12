@@ -89,6 +89,78 @@ class SuiteTaskController extends SuiteController
         return $this->task($task, 201);
     }
 
+    /**
+     * GET /api/suite/tasks?ids=task:7,task:8: how the tasks the caller created are doing (any role). Only the tasks
+     * that still exist and whose plan the person may open are given, in the order of `ids`: `done` when finished
+     * (done, and confirmed when the task asks for it), `cancelled` when the plan was archived before that, otherwise
+     * `open`.
+     */
+    public function status(Request $request): JsonResponse
+    {
+        $user = $this->person($request);
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+        $ids = self::ids($request->query('ids'));
+        if ($ids === null) {
+            return $this->error(400, 'invalid ids');
+        }
+
+        $numbers = [];
+        foreach ($ids as $id) {
+            if (preg_match('/^task:([1-9]\d{0,17})$/', $id, $m) === 1) {
+                $numbers[] = (int) $m[1];
+            }
+        }
+        $found = $numbers === [] ? collect() : PlanTask::query()->with('plan')->whereIn('id', $numbers)->get()->keyBy('id');
+        $gate = Gate::forUser($user);
+        $tasks = [];
+        foreach ($numbers as $number) {
+            $task = $found->get($number);
+            if ($task instanceof PlanTask && $gate->allows('view', $task->plan)) {
+                $tasks[] = self::taskStatus($task);
+            }
+        }
+
+        return $this->answer(['tasks' => $tasks]);
+    }
+
+    /**
+     * The ids of the status request: 1 to 50 distinct ids, or null when the list is missing, empty or invalid.
+     *
+     * @return list<string>|null
+     */
+    private static function ids(mixed $value): ?array
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+        $ids = array_values(array_unique(explode(',', $value)));
+        foreach ($ids as $id) {
+            if (preg_match(self::ID, $id) !== 1) {
+                return null;
+            }
+        }
+
+        return count($ids) > 50 ? null : $ids;
+    }
+
+    /** @return array<string, mixed> */
+    private static function taskStatus(PlanTask $task): array
+    {
+        $done = $task->isFinished();
+        $doneAt = $done ? ($task->requires_confirmation ? $task->confirmed_at : $task->completed_at) : null;
+
+        return [
+            'id' => 'task:'.$task->id,
+            'title' => $task->title,
+            'url' => Settings::baseUrl().route('plans.show', $task->plan_id, false).'#task-'.$task->id,
+            'assignee' => SuiteTasks::assigneeEmail($task),
+            'status' => $done ? 'done' : ($task->plan->isArchived() ? 'cancelled' : 'open'),
+            'doneAt' => $doneAt?->setTimezone('UTC')->format('Y-m-d\TH:i:s\Z'),
+        ];
+    }
+
     /** The target's detail: the plan's job title, its start date and the stage a new task goes into. */
     private static function detail(Plan $plan, string $locale): string
     {

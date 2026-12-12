@@ -20,6 +20,7 @@ Route::controller(SuiteDemoController::class)->group(function () {
 Route::controller(SuiteTaskController::class)->group(function () {
     Route::get('/suite/tasks/targets', 'targets')->name('suite.tasks.targets');
     Route::post('/suite/tasks', 'store')->name('suite.tasks.store');
+    Route::get('/suite/tasks', 'status')->name('suite.tasks.status');
 });
 // Moving to another suite installation. The import takes a large body (see docker/apache.conf).
 Route::controller(SuiteTransferController::class)->group(function () {

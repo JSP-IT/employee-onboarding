@@ -95,6 +95,113 @@ class SuiteTaskTest extends TestCase
 
         $this->targets('anything')->assertNotFound();
         $this->send('anything', ['target' => 'plan:1', 'title' => 'Task'])->assertNotFound();
+        $this->statusOf('anything', 'task:1')->assertNotFound();
+    }
+
+    private function statusOf(?string $token, ?string $ids): TestResponse
+    {
+        return $this->getJson('/api/suite/tasks'.($ids === null ? '' : '?ids='.urlencode($ids)), $this->headers($token));
+    }
+
+    private function taskNamed(Plan $plan, string $title): PlanTask
+    {
+        return $plan->tasks()->where('title', $title)->sole();
+    }
+
+    public function test_the_status_tells_open_done_and_cancelled_in_the_order_of_the_ids(): void
+    {
+        $this->install();
+        $supervisor = $this->supervisor(['email' => 'sanna@example.com']);
+        $employee = $this->employee(['email' => 'nora@example.com']);
+        $plan = $this->plan($supervisor, $employee);
+        $prepare = $this->taskNamed($plan, 'Prepare the workstation');
+        $tour = $this->taskNamed($plan, 'Tour of the premises');
+        $handbook = $this->taskNamed($plan, 'Read the handbook');
+
+        // Done without a confirmation: done at completion.
+        $prepare->forceFill(['completed_at' => now()->subHour(), 'completed_by_id' => $supervisor->id])->save();
+        // Done, but the employee has not confirmed it yet: still open.
+        $handbook->forceFill(['completed_at' => now()->subHours(2), 'completed_by_id' => $supervisor->id])->save();
+
+        $token = $this->tokenFor($supervisor);
+        $ids = 'task:'.$handbook->id.',task:'.$prepare->id.',task:'.$tour->id.',task:'.$prepare->id;
+        $response = $this->statusOf($token, $ids)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertSame([], $response->headers->getCookies(), 'The endpoint is stateless.');
+        $url = fn (PlanTask $task) => FakeOidcProvider::BASE_URL.'/plans/'.$plan->id.'#task-'.$task->id;
+        $response->assertExactJson([
+            'contract' => 1,
+            'app' => self::CLIENT_ID,
+            'tasks' => [
+                ['id' => 'task:'.$handbook->id, 'title' => 'Read the handbook', 'url' => $url($handbook), 'assignee' => 'nora@example.com', 'status' => 'open', 'doneAt' => null],
+                ['id' => 'task:'.$prepare->id, 'title' => 'Prepare the workstation', 'url' => $url($prepare), 'assignee' => 'sanna@example.com', 'status' => 'done',
+                    'doneAt' => CarbonImmutable::parse('2026-12-08 08:00:00')->utc()->format('Y-m-d\TH:i:s\Z')],
+                ['id' => 'task:'.$tour->id, 'title' => 'Tour of the premises', 'url' => $url($tour), 'assignee' => 'sanna@example.com', 'status' => 'open', 'doneAt' => null],
+            ],
+        ]);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', (string) $response->json('tasks.1.doneAt'));
+
+        // Once confirmed, the task is done at the confirmation.
+        $handbook->forceFill(['confirmed_at' => now()->subMinutes(30), 'confirmed_by_id' => $employee->id])->save();
+        $this->statusOf($token, 'task:'.$handbook->id)->assertOk()
+            ->assertJsonPath('tasks.0.status', 'done')
+            ->assertJsonPath('tasks.0.doneAt', CarbonImmutable::parse('2026-12-08 08:30:00')->utc()->format('Y-m-d\TH:i:s\Z'));
+
+        // An archived onboarding cancels what was not finished; what was finished stays done.
+        $plan->forceFill(['status' => PlanStatus::Archived, 'archived_at' => now()])->save();
+        $archived = $this->statusOf($token, 'task:'.$tour->id.',task:'.$prepare->id)->assertOk();
+        $this->assertSame(['cancelled', 'done'], collect($archived->json('tasks'))->pluck('status')->all());
+        $this->assertNull($archived->json('tasks.0.doneAt'));
+
+        // Only archiving cancels: restored to another status, the unfinished task is open again.
+        $plan->forceFill(['status' => PlanStatus::Completed, 'archived_at' => null, 'completed_at' => now()])->save();
+        $this->assertSame('open', $this->statusOf($token, 'task:'.$tour->id)->json('tasks.0.status'));
+    }
+
+    public function test_the_status_leaves_out_tasks_that_are_gone_or_that_the_person_may_not_see(): void
+    {
+        $this->install();
+        $supervisor = $this->supervisor(['email' => 'sanna@example.com']);
+        $other = $this->supervisor(['email' => 'other@example.com']);
+        $employee = $this->employee(['email' => 'nora@example.com']);
+        $colleague = $this->employee(['email' => 'maija@example.com']);
+        $admin = $this->admin(['email' => 'admin@example.com']);
+        $plan = $this->plan($supervisor, $employee);
+        $elsewhere = $this->plan($other, null, ['employee_name' => 'Elsewhere Example']);
+        $own = $this->taskNamed($plan, 'Read the handbook');
+        $foreign = $this->taskNamed($elsewhere, 'Read the handbook');
+        $deleted = $this->taskNamed($plan, 'Tour of the premises');
+        $deleted->delete();
+        $ids = implode(',', ['task:'.$foreign->id, 'task:'.$deleted->id, 'task:'.$own->id, 'task:999999', 'checklist-981', 'plan:'.$plan->id, 'task:0']);
+
+        $this->assertSame(['task:'.$own->id], collect($this->statusOf($this->tokenFor($supervisor), $ids)->assertOk()->json('tasks'))->pluck('id')->all());
+        // Any role may ask: the employee sees the tasks of their own onboarding.
+        $this->assertSame(['task:'.$own->id], collect($this->statusOf($this->tokenFor($employee), $ids)->assertOk()->json('tasks'))->pluck('id')->all());
+        $this->assertSame([], $this->statusOf($this->tokenFor($colleague), $ids)->assertOk()->json('tasks'));
+        $this->assertSame(['task:'.$foreign->id], collect($this->statusOf($this->tokenFor($other), $ids)->assertOk()->json('tasks'))->pluck('id')->all());
+        $this->assertSame(['task:'.$foreign->id, 'task:'.$own->id], collect($this->statusOf($this->tokenFor($admin), $ids)->assertOk()->json('tasks'))->pluck('id')->all());
+    }
+
+    public function test_the_status_needs_a_token_and_1_to_50_valid_ids(): void
+    {
+        $this->install();
+        $supervisor = $this->supervisor(['email' => 'sanna@example.com']);
+        $token = $this->tokenFor($supervisor);
+
+        $this->statusOf(null, 'task:1')->assertUnauthorized()->assertHeader('WWW-Authenticate', 'Bearer');
+        $this->statusOf('not.a.token', 'task:1')->assertUnauthorized();
+        $noRole = $this->provider->sign($this->provider->person('sub-x', 'x@example.com', 'editor'));
+        $this->statusOf($noRole, 'task:1')->assertForbidden();
+
+        $fifty = implode(',', array_map(fn (int $n) => 'task:'.$n, range(1, 50)));
+        foreach ([null, '', ',', 'task:1,', 'task 1', 'task:1;task:2', str_repeat('k', 81), 'ääkkönen', $fifty.',task:51'] as $invalid) {
+            $response = $this->statusOf($token, $invalid)->assertStatus(400)->assertHeader('Cache-Control', 'no-store, private');
+            $this->assertIsString($response->json('message'));
+        }
+        $this->getJson('/api/suite/tasks?ids[]=task:1', $this->headers($token))->assertStatus(400);
+
+        // Fifty ids are fine, and repeated ids count once.
+        $this->statusOf($token, $fifty)->assertOk()->assertJsonPath('tasks', []);
+        $this->statusOf($token, $fifty.',task:1,task:50')->assertOk();
     }
 
     public function test_a_missing_or_invalid_token_gets_401_and_a_person_without_a_role_or_deactivated_gets_403(): void

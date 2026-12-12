@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/suite/tasks?ids=…`: the status of tasks sent from other apps of JSP-IT Business Suite (`open`, `done`
+  or `cancelled`, with when it was done), so that Meeting Minutes can follow its action items. Any role; only the
+  tasks whose plan the person may open.
+
 ## [0.6.1] - 2026-12-08
 
 ### Added
