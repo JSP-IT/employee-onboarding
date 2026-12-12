@@ -223,8 +223,9 @@ Employee Onboarding can sign people in through an OpenID Connect provider such a
 any other standard provider. In [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) this is set up
 for you: one sign-in for all the suite's apps, the suite dashboard shows Employee Onboarding's numbers and, in its
 "Today" feed, the day's tasks and first days, the suite's calendars show the deadlines, sessions and first days,
-Meeting Minutes sends action items as tasks into the onboardings in progress, and the suite's administrators can
-fill every app with example data and remove it again.
+Meeting Minutes sends action items as tasks into the onboardings in progress and follows how they are doing, a
+supervisor books a desk or room for a newcomer's first days from Office Booking on the plan's page, and the suite's
+administrators can fill every app with example data and remove it again.
 
 **Moving to another suite installation.** The suite exports the data of all its apps, Employee Onboarding's
 included, into one package and imports it into the apps of another, empty installation, for example when an
@@ -288,6 +289,9 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   from its server with the person's own access token; Employee Onboarding applies the person's own role and
   permissions. There is no setting: the endpoints are there whenever single sign-on is on. See
   [Suite task endpoints](#suite-task-endpoints).
+- **Workspace for the first days.** With `SUITE_BOOKING_URL`, the plan's page books a desk or room for the
+  newcomer's first working days from the suite's Office Booking, with the supervisor's own rights there. See
+  [Workspace for the first days](#workspace-for-the-first-days).
 - **Suite export and import.** `GET /api/suite/export`, `GET /api/suite/import` and `POST /api/suite/import`
   (`admin` only) move all data to another installation. See [Suite export and import](#suite-export-and-import).
 
@@ -361,6 +365,57 @@ Response (201, or 200 for a repeated key); `assignee` is the email address of th
 }
 ```
 
+`GET /api/suite/tasks?ids=task:981,task:982` (any role) tells the sending app how its tasks are doing, so that
+Meeting Minutes can show it and finish its action item when the task is done:
+
+```json
+{
+  "contract": 1,
+  "app": "employee-onboarding",
+  "tasks": [
+    { "id": "task:981", "title": "Order the access card", "url": "https://onboarding.example.com/plans/12#task-981", "assignee": "maija.virtanen@example.com", "status": "done", "doneAt": "2026-12-14T13:20:00Z" }
+  ]
+}
+```
+
+- `ids` are 1 to 50 task ids as `POST` gave them, separated by commas; repeated ids count once. A missing, empty
+  or invalid list, or more than 50 ids, gives 400.
+- The answer has only the tasks that still exist and whose plan the person may open, in the order of `ids`. A
+  deleted task, or one the person may not see, is left out.
+- `status` is `done` when the task is finished (done, and confirmed by the employee when it asks for that),
+  `cancelled` when its onboarding was archived before that, and otherwise `open`. `doneAt` is when it was finished
+  (the confirmation, when the task asks for one) in UTC, or `null`.
+
+### Workspace for the first days
+
+With single sign-on and `SUITE_BOOKING_URL` (the internal address of the suite's Office Booking), the page of an
+onboarding in progress has a **Workspace for the first days** section for the people who may change the plan: its
+supervisor and administrators. Employees and other supervisors never see it. Without the setting, or without single
+sign-on, the section is not there and nothing is sent anywhere.
+
+1. Choose a desk or a room, the first day (the start date by default, never in the past; a weekend moves to the
+   next Monday) and 1 to 5 working days (3 by default). **Show free** asks Office Booking about each day at the same
+   time and lists the desks or rooms that are free on every chosen day, with their place and size. Days when the
+   office is closed are named and left out.
+2. Pick one and **Book for these days**: one booking per day, for the opening hours of the day, titled "Desk for
+   Nora Newcomer" ("Työpiste: Nora Newcomer" in Finnish), with a note and a link back to the plan.
+3. The section lists the bookings with a link to each in Office Booking (in a new tab) and a **Cancel** button.
+
+- **Your own rights.** The calls go from Employee Onboarding's server to Office Booking with the signed-in person's
+  own access token, so Office Booking applies its own rules and that person's rights, and the bookings are theirs
+  there (in My bookings, the calendars and the emails like any other). The tokens of a single sign-on are kept only
+  in the server-side session (stored encrypted), never in the browser or the logs, are refreshed shortly before
+  they expire and are discarded at sign-out. A person who signed in with a password, or whose sign-in has expired,
+  is asked to sign in again with single sign-on.
+- **Nothing is lost.** Every call waits at most 5 seconds. When some days fail, the booked days are kept and the
+  page tells which days failed and why ("It is already booked then.", "Office Booking is not reachable right now."),
+  with **Try again** for those days. Each day's booking carries the `Idempotency-Key`
+  `employee-onboarding:plan:<plan id>:<date>:<n>`, so trying again never books twice; `n` grows when the day's
+  booking was cancelled and a new one is made. A day that already has a booking is not booked again.
+- A booking cancelled in Office Booking shows as cancelled on the plan's page (checked at most once a minute when
+  the page is opened). The bookings are part of the plan's data, its JSON export and the suite export; deleting the
+  plan deletes them here, but not in Office Booking.
+
 ### Suite export and import
 
 `GET /api/suite/export` gives all of the organisation's data as one JSON document (format
@@ -376,6 +431,8 @@ Response (201, or 200 for a repeated key); `assignee` is the email address of th
   `employeeUser`, `supervisor`, `completedBy`, `confirmedBy`, `idempotencyUser`). The other fields are the columns
   in camelCase: times in UTC (RFC 3339), dates `YYYY-MM-DD`. Plan tasks keep `sourceApp`, `sourceTitle`,
   `sourceUrl` and `idempotencyKey`, so a task sent from another app keeps its link and its key.
+- `data.planBookings`: the desks and rooms booked from Office Booking for the first days (`planId`, `date`,
+  `attempt`, Office Booking's `bookingId`, the resource, the times, `status`, the booking's `url` and `bookedBy`).
 - `counts`: the number of records of each kind.
 
 The example data is never exported. A real record that refers to an example person loses the reference (a plan its
@@ -399,7 +456,8 @@ document into an empty application:
 The import is all or nothing: the example data is removed first, people are matched by email address
 (case-insensitively) or created without a password, without a single sign-on subject and with the `employee` role
 (single sign-on gives the real role at their first sign-in), the settings are replaced, the records keep their ids,
-and the links to suite apps (`sourceUrl`, `resourceUrl`) that start with a `from` get the `to` instead. It answers
+and the links to suite apps (`sourceUrl`, `resourceUrl` and the bookings' `url`) that start with a `from` get the `to`
+instead. It answers
 409 `not_empty` when the application has data of its own, 400 `unsupported_format` for another app's or a newer
 format and 400 `invalid_document` (with a `detail`) when anything in the document is wrong, and then changes
 nothing. Nothing is sent. The image accepts import requests of up to 64 MB; without the image, allow that for
@@ -460,7 +518,8 @@ visible only to those who need it, and deletable:
   completion records keep the date but no longer show who completed the task.
 - **No third parties**: no email, analytics, external fonts, CDNs or other services. Everything stays in your
   database. With single sign-on, the provider you configure tells the application each person's name, email address
-  and role at sign-in.
+  and role at sign-in. With `SUITE_BOOKING_URL`, a desk or room booked on the plan's page goes to the suite's Office
+  Booking with the newcomer's name in its title, only when a supervisor books it.
 - **Logs**: the application log contains errors, not plan contents.
 
 As the controller of the personal data, your organisation decides the retention period and tells its employees how
@@ -490,6 +549,7 @@ All settings are environment variables (or `.env` lines). The most important one
 | `OIDC_PROVIDER_NAME` | *(none)* | Name on the sign-in button, for example `JSP-IT Business Suite`. |
 | `AUTH_LOCAL_LOGIN` | `true` | `false` turns off password sign-in, first-run setup and user and password management when single sign-on is on. |
 | `SUITE_URL` | *(none)* | Address of the JSP-IT Business Suite dashboard, linked from the header. |
+| `SUITE_BOOKING_URL` | *(none)* | Internal address of the suite's Office Booking, for example `http://office-booking:8080`. With single sign-on, supervisors can book a desk or room for a newcomer's first days on the plan's page. See [Workspace for the first days](#workspace-for-the-first-days). |
 
 Organisation name, the due-soon days and the retention period are changed in **Settings**.
 

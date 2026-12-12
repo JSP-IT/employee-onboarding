@@ -3,6 +3,7 @@
 namespace App\Onboarding;
 
 use App\Models\Plan;
+use App\Models\PlanBooking;
 use App\Models\PlanTask;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -45,6 +46,15 @@ final class PersonalData
                     'confirmed_at' => self::time($task->confirmed_at),
                     'confirmed_by' => $task->confirmedBy?->name,
                 ])->all(),
+            ])->all(),
+            // Desks and rooms booked from Office Booking for the first days.
+            'workspace_bookings' => $plan->bookings()->with('bookedBy')->get()->map(fn (PlanBooking $booking) => [
+                'date' => $booking->date->toDateString(),
+                'resource' => $booking->resource_name,
+                'type' => $booking->resource_type,
+                'status' => $booking->status,
+                'booked_by' => $booking->bookedBy?->name,
+                'url' => $booking->url,
             ])->all(),
         ];
     }

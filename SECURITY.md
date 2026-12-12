@@ -38,12 +38,20 @@ denial of service through a single request.
   are linked to users by the provider's subject, or by an email address only when the provider has verified it.
   Users created by single sign-on have no password. `GET /api/suite/summary`, `GET /api/suite/feed`,
   `GET /api/suite/agenda`, `/api/suite/demo`, `GET /api/suite/tasks/targets`, `POST /api/suite/tasks`,
-  `GET /api/suite/export` and `/api/suite/import` accept only signed access tokens of the provider whose audience includes the application's client, and count or list
+  `GET /api/suite/tasks`, `GET /api/suite/export` and `/api/suite/import` accept only signed access tokens of the provider whose audience includes the application's client, and count or list
   only what the person may see. Only administrators can add or remove the example data; its people have no
   password, no single sign-on subject and an `.invalid` address, and are never linked to a person who signs in.
   Tasks sent by another app are added only to plans that the person may change on the plan's page, with the
   person's own permissions. Their fields are checked for type and length; the link to the source must be an
   absolute `http` or `https` address and opens in a new tab without a referrer, and every text is shown escaped.
+- **Booking from Office Booking (optional, `SUITE_BOOKING_URL`):** the person's access and refresh tokens from
+  single sign-on are kept only in the server-side session, which is stored encrypted, never in the browser, a cookie
+  or the logs, and are discarded at sign-out. An access token that expires within 30 seconds is refreshed with the
+  client's credentials, one refresh at a time per session. The calls go from the server with the person's own token
+  (so Office Booking applies their own rights), wait at most 5 seconds and do not follow redirects. Office Booking's
+  answers are not trusted: their contract, app, types and lengths are checked, every text is shown escaped, and only
+  `http` and `https` links are kept, which open in a new tab without a referrer. Only the plan's supervisor and
+  administrators can book or cancel, and only for an onboarding in progress.
 - **Moving to another suite installation:** only administrators can export all data or import it. The export
   contains no passwords, sessions, single sign-on subjects or example data. The import works only while the
   application has no templates or plans of its own, checks the whole document before writing anything, writes

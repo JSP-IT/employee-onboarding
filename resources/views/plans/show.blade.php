@@ -130,6 +130,10 @@
             </section>
         @endforeach
 
+        @if ($workspace !== null)
+            @include('plans.workspace')
+        @endif
+
         @can('update', $plan)
             <div class="grid gap-6 md:grid-cols-2">
                 <form method="POST" action="{{ route('plans.stages.store', $plan) }}" class="card card-body space-y-3">

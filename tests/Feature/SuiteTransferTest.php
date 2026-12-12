@@ -7,6 +7,7 @@ use App\Enums\Responsible;
 use App\Enums\TaskKind;
 use App\Enums\UserRole;
 use App\Models\Plan;
+use App\Models\PlanBooking;
 use App\Models\PlanStage;
 use App\Models\PlanTask;
 use App\Models\Setting;
@@ -33,7 +34,7 @@ class SuiteTransferTest extends TestCase
     private const CLIENT_ID = 'employee-onboarding';
 
     /** The tables of the application, in an order in which they can be emptied. */
-    private const TABLES = ['plan_tasks', 'plan_stages', 'plans', 'template_tasks', 'template_stages', 'templates', 'sessions', 'users', 'settings'];
+    private const TABLES = ['plan_bookings', 'plan_tasks', 'plan_stages', 'plans', 'template_tasks', 'template_stages', 'templates', 'sessions', 'users', 'settings'];
 
     private const EXPORT_ID = '0b9d7f0e-2f4c-4b7a-9a51-7d1c3e5f2a10';
 
@@ -138,6 +139,14 @@ class SuiteTransferTest extends TestCase
             'source_title' => 'Weekly meeting 7.12.2026', 'source_url' => 'https://meetings.old.example/meetings/12',
             'idempotency_key' => 'meeting-minutes:action:7:employee-onboarding', 'idempotency_user_id' => $maija->id,
         ]);
+        // A desk booked from Office Booking for the first day, and an earlier booking of the day that was cancelled.
+        foreach ([1 => 'cancelled', 2 => 'active'] as $attempt => $status) {
+            (new PlanBooking)->forceFill([
+                'plan_id' => $plan->id, 'date' => '2026-12-07', 'attempt' => $attempt, 'booking_id' => (string) (40 + $attempt), 'resource_name' => 'Työpiste 3',
+                'resource_location' => '2. kerros', 'resource_type' => 'desk', 'starts_at' => '2026-12-07 08:00:00', 'ends_at' => '2026-12-07 16:00:00',
+                'status' => $status, 'url' => 'https://booking.old.example/bookings/'.(40 + $attempt), 'booked_by_id' => $maija->id,
+            ])->save();
+        }
         $done = Plan::query()->forceCreate([
             'employee_name' => 'Jari Järvinen', 'start_date' => '2026-06-01', 'supervisor_id' => $admin->id, 'status' => PlanStatus::Archived,
             'completed_at' => '2026-07-01 16:00:00', 'archived_at' => '2026-08-01 09:00:00',
@@ -215,7 +224,12 @@ class SuiteTransferTest extends TestCase
         $this->assertSame([1, self::CLIENT_ID, 'employee-onboarding-suite-export', 1], [$first['contract'], $first['app'], $first['format'], $first['formatVersion']]);
         $this->assertSame(trim((string) file_get_contents(base_path('VERSION'))), $first['appVersion']);
         $this->assertSame('2026-12-08T07:00:00Z', $first['exportedAt']);
-        $this->assertSame(['templates' => 2, 'templateStages' => 1, 'templateTasks' => 2, 'plans' => 2, 'planStages' => 3, 'planTasks' => 4], $first['counts']);
+        $this->assertSame(['templates' => 2, 'templateStages' => 1, 'templateTasks' => 2, 'plans' => 2, 'planStages' => 3, 'planTasks' => 4, 'planBookings' => 2], $first['counts']);
+        $this->assertSame([
+            'id' => PlanBooking::query()->where('attempt', 2)->value('id'), 'planId' => $plan->id, 'date' => '2026-12-07', 'attempt' => 2, 'bookingId' => '42',
+            'resourceName' => 'Työpiste 3', 'resourceLocation' => '2. kerros', 'resourceType' => 'desk', 'startsAt' => '2026-12-07T06:00:00Z', 'endsAt' => '2026-12-07T14:00:00Z',
+            'status' => 'active', 'url' => 'https://booking.old.example/bookings/42', 'bookedBy' => $first['users'][1]['ref'],
+        ], array_diff_key($first['data']['planBookings'][1], ['createdAt' => true, 'updatedAt' => true]));
         $this->assertSame(['admin@example.com', 'maija.virtanen@example.com', 'laura@example.com', 'former@example.com'], array_column($first['users'], 'email'));
         $this->assertSame([true, true, true, false], array_column($first['users'], 'active'));
         $this->assertSame(['locale' => 'en'], $first['users'][1]['prefs']);
@@ -284,7 +298,7 @@ class SuiteTransferTest extends TestCase
 
         $this->assertSame(['admin@example.com'], array_column($document['users'], 'email'));
         $this->assertSame(['ref', 'email', 'name', 'active', 'prefs'], array_keys($document['users'][0]));
-        $this->assertSame(['templates' => 0, 'templateStages' => 0, 'templateTasks' => 0, 'plans' => 1, 'planStages' => 1, 'planTasks' => 1], $document['counts']);
+        $this->assertSame(['templates' => 0, 'templateStages' => 0, 'templateTasks' => 0, 'plans' => 1, 'planStages' => 1, 'planTasks' => 1, 'planBookings' => 0], $document['counts']);
         $plan = $document['data']['plans'][0];
         $this->assertSame([null, null, null], [$plan['employeeUser'], $plan['supervisor'], $plan['createdBy']]);
         $task = $document['data']['planTasks'][0];
@@ -392,7 +406,10 @@ class SuiteTransferTest extends TestCase
             ['from' => 'https://meetings.old.example', 'to' => 'https://meetings.new.example'],
             ['from' => 'https://checklists.old.example/', 'to' => 'https://checklists.new.example/'],
             ['from' => 'https://meetings.old', 'to' => 'https://wrong.example'],
+            ['from' => 'https://booking.old.example', 'to' => 'https://booking.new.example'],
         ])->assertOk();
+
+        $this->assertSame(['https://booking.new.example/bookings/41', 'https://booking.new.example/bookings/42'], PlanBooking::query()->orderBy('attempt')->pluck('url')->all());
 
         $this->assertSame('https://meetings.new.example/meetings/12', PlanTask::query()->where('source_app', 'meeting-minutes')->sole()->source_url);
         $this->assertSame('https://checklists.new.example/checklists/3', TemplateTask::query()->where('title', 'Tilaa kulkukortti')->sole()->resource_url);

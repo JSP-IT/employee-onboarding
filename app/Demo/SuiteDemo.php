@@ -6,6 +6,7 @@ use App\Enums\PlanStatus;
 use App\Enums\Responsible;
 use App\Enums\UserRole;
 use App\Models\Plan;
+use App\Models\PlanBooking;
 use App\Models\PlanStage;
 use App\Models\PlanTask;
 use App\Models\Setting;
@@ -84,6 +85,7 @@ final class SuiteDemo
 
         $plans = Plan::query()->where('demo', true)->pluck('id')->all();
         $templates = Template::query()->where('demo', true)->pluck('id')->all();
+        PlanBooking::query()->whereIn('plan_id', $plans)->delete();
         PlanTask::query()->where('demo', true)->orWhereIn('plan_id', $plans)->delete();
         PlanStage::query()->where('demo', true)->orWhereIn('plan_id', $plans)->delete();
         Plan::query()->whereIn('id', $plans)->delete();

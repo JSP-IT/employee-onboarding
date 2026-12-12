@@ -9,6 +9,7 @@ use App\Oidc\LinkingRefused;
 use App\Oidc\OidcClient;
 use App\Oidc\PendingSignIn;
 use App\Oidc\ProviderUnavailable;
+use App\Oidc\SessionTokens;
 use App\Oidc\Settings;
 use App\Oidc\UserLinker;
 use Illuminate\Http\Request;
@@ -63,7 +64,7 @@ class OidcController extends Controller
         }
 
         try {
-            [$claims, $idToken] = $oidc->exchangeCode($code, $pending->verifier, $pending->nonce);
+            [$claims, $idToken, $tokens] = $oidc->exchangeCode($code, $pending->verifier, $pending->nonce);
         } catch (ProviderUnavailable $e) {
             Log::warning('Single sign-on provider is not reachable.', ['error' => $e->getMessage()]);
 
@@ -92,6 +93,8 @@ class OidcController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
         $request->session()->put(self::SESSION_ID_TOKEN, $idToken);
+        // The person's own tokens for calls to other suite apps (see SessionTokens), only in the server-side session.
+        SessionTokens::store($request->session(), $user, $tokens);
         $user->forceFill(['last_login_at' => now()])->save();
 
         // The session cookie is SameSite=Strict. Browsers may leave it out of a redirect that continues the provider's
