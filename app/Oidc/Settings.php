@@ -72,6 +72,18 @@ final class Settings
         return self::enabled() && self::bookingUrl() !== '';
     }
 
+    /** Internal address of Document Expiry Tracker (SUITE_DOCUMENTS_URL) without a trailing slash, or an empty string. */
+    public static function documentsUrl(): string
+    {
+        return (string) config('oidc.documents_url');
+    }
+
+    /** Adding documents to Document Expiry Tracker is on: single sign-on (for the person's own token) and its address. */
+    public static function documentsEnabled(): bool
+    {
+        return self::enabled() && self::documentsUrl() !== '';
+    }
+
     /** The application's public base URL (APP_URL) without a trailing slash. */
     public static function baseUrl(): string
     {
@@ -137,6 +149,11 @@ final class Settings
         }
         if (self::bookingUrl() !== '' && ! self::isHttpUrl(self::bookingUrl())) {
             $problems[] = 'SUITE_BOOKING_URL must start with https:// or http://.';
+        }
+        if (str_contains(self::documentsUrl(), ',')) {
+            $problems[] = 'SUITE_DOCUMENTS_URL takes the address of one app.';
+        } elseif (self::documentsUrl() !== '' && ! self::isHttpUrl(self::documentsUrl())) {
+            $problems[] = 'SUITE_DOCUMENTS_URL must start with https:// or http://.';
         }
 
         return $problems;

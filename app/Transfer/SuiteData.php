@@ -7,14 +7,15 @@ use App\Enums\PlanStatus;
 use App\Enums\Responsible;
 use App\Enums\TaskKind;
 use App\Enums\UserRole;
+use App\Models\PlanDocument;
 use App\Models\User;
 use App\Onboarding\WorkingDays;
 
 /**
  * What Employee Onboarding's suite export holds (see SuiteExport and SuiteImport): the settings, the templates with
  * their stages and tasks, and the onboarding plans with their stages and tasks, including completions, confirmations
- * and the tasks that other suite apps sent (with their source and idempotency key), and the desks and rooms booked from
- * Office Booking for the newcomers' first days.
+ * and the tasks that other suite apps sent (with their source and idempotency key), the desks and rooms booked from
+ * Office Booking for the newcomers' first days, and the newcomers' expiring documents added to Document Expiry Tracker.
  */
 final class SuiteData
 {
@@ -114,6 +115,22 @@ final class SuiteData
                 'booked_by_id' => '?user',
                 ...$timestamps,
             ], links: ['url'], unique: [['plan_id', 'date', 'attempt']]),
+            // A newcomer's expiring documents added to Document Expiry Tracker, with the document's address there and
+            // the idempotency key that added it.
+            new Table('planDocuments', 'plan_documents', [
+                'plan_id' => 'ref:plans',
+                'app' => 'string:40',
+                'document_id' => 'string:80',
+                'title' => 'string:200',
+                'url' => '?url:500',
+                'status' => '?in:'.implode(':', PlanDocument::STATUSES),
+                'expiry_on' => '?date',
+                'renewed_on' => '?date',
+                'idempotency_key' => '?string:80',
+                'added_by_id' => '?user',
+                'added_at' => 'datetime',
+                ...$timestamps,
+            ], links: ['url'], unique: [['plan_id', 'app', 'document_id'], ['idempotency_key']]),
         ];
     }
 
@@ -188,6 +205,9 @@ final class SuiteData
             $key === 'planTasks' && $row['source_app'] !== null && preg_match('/^[a-z0-9-]{1,40}$/', $row['source_app']) !== 1 => 'sourceApp is not an app id',
             $key === 'planTasks' && $row['idempotency_key'] !== null && preg_match('/^[A-Za-z0-9_.:-]{1,80}$/', $row['idempotency_key']) !== 1 => 'idempotencyKey is not valid',
             $key === 'planBookings' && preg_match('/^[A-Za-z0-9_.:-]{1,80}$/', $row['booking_id']) !== 1 => 'bookingId is not valid',
+            $key === 'planDocuments' && preg_match('/^[a-z0-9-]{1,40}$/', $row['app']) !== 1 => 'app is not an app id',
+            $key === 'planDocuments' && preg_match('/^[A-Za-z0-9_.:-]{1,80}$/', $row['document_id']) !== 1 => 'documentId is not valid',
+            $key === 'planDocuments' && $row['idempotency_key'] !== null && preg_match('/^[A-Za-z0-9_.:-]{1,80}$/', $row['idempotency_key']) !== 1 => 'idempotencyKey is not valid',
             default => null,
         };
     }

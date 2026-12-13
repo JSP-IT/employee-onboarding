@@ -8,6 +8,7 @@ use App\Enums\TaskKind;
 use App\Enums\UserRole;
 use App\Models\Plan;
 use App\Models\PlanBooking;
+use App\Models\PlanDocument;
 use App\Models\PlanStage;
 use App\Models\PlanTask;
 use App\Models\Setting;
@@ -34,7 +35,7 @@ class SuiteTransferTest extends TestCase
     private const CLIENT_ID = 'employee-onboarding';
 
     /** The tables of the application, in an order in which they can be emptied. */
-    private const TABLES = ['plan_bookings', 'plan_tasks', 'plan_stages', 'plans', 'template_tasks', 'template_stages', 'templates', 'sessions', 'users', 'settings'];
+    private const TABLES = ['plan_documents', 'plan_bookings', 'plan_tasks', 'plan_stages', 'plans', 'template_tasks', 'template_stages', 'templates', 'sessions', 'users', 'settings'];
 
     private const EXPORT_ID = '0b9d7f0e-2f4c-4b7a-9a51-7d1c3e5f2a10';
 
@@ -147,6 +148,13 @@ class SuiteTransferTest extends TestCase
                 'status' => $status, 'url' => 'https://booking.old.example/bookings/'.(40 + $attempt), 'booked_by_id' => $maija->id,
             ])->save();
         }
+        // The newcomer's hygiene passport, added to Document Expiry Tracker.
+        (new PlanDocument)->forceFill([
+            'plan_id' => $plan->id, 'app' => 'document-expiry-tracker', 'document_id' => '57', 'title' => 'Hygieniapassi',
+            'url' => 'https://documents.old.example/documents/57', 'status' => 'valid', 'expiry_on' => '2031-03-31', 'renewed_on' => null,
+            'idempotency_key' => 'employee-onboarding:plan:'.$plan->id.':document:abcdefghij0123456789', 'added_by_id' => $maija->id,
+            'added_at' => '2026-12-08 08:30:00', 'status_checked_at' => '2026-12-08 08:30:00',
+        ])->save();
         $done = Plan::query()->forceCreate([
             'employee_name' => 'Jari Järvinen', 'start_date' => '2026-06-01', 'supervisor_id' => $admin->id, 'status' => PlanStatus::Archived,
             'completed_at' => '2026-07-01 16:00:00', 'archived_at' => '2026-08-01 09:00:00',
@@ -224,7 +232,12 @@ class SuiteTransferTest extends TestCase
         $this->assertSame([1, self::CLIENT_ID, 'employee-onboarding-suite-export', 1], [$first['contract'], $first['app'], $first['format'], $first['formatVersion']]);
         $this->assertSame(trim((string) file_get_contents(base_path('VERSION'))), $first['appVersion']);
         $this->assertSame('2026-12-08T07:00:00Z', $first['exportedAt']);
-        $this->assertSame(['templates' => 2, 'templateStages' => 1, 'templateTasks' => 2, 'plans' => 2, 'planStages' => 3, 'planTasks' => 4, 'planBookings' => 2], $first['counts']);
+        $this->assertSame(['templates' => 2, 'templateStages' => 1, 'templateTasks' => 2, 'plans' => 2, 'planStages' => 3, 'planTasks' => 4, 'planBookings' => 2, 'planDocuments' => 1], $first['counts']);
+        $this->assertSame([
+            'id' => PlanDocument::query()->value('id'), 'planId' => $plan->id, 'app' => 'document-expiry-tracker', 'documentId' => '57', 'title' => 'Hygieniapassi',
+            'url' => 'https://documents.old.example/documents/57', 'status' => 'valid', 'expiryOn' => '2031-03-31', 'renewedOn' => null,
+            'idempotencyKey' => 'employee-onboarding:plan:'.$plan->id.':document:abcdefghij0123456789', 'addedBy' => $first['users'][1]['ref'], 'addedAt' => '2026-12-08T06:30:00Z',
+        ], array_diff_key($first['data']['planDocuments'][0], ['createdAt' => true, 'updatedAt' => true]));
         $this->assertSame([
             'id' => PlanBooking::query()->where('attempt', 2)->value('id'), 'planId' => $plan->id, 'date' => '2026-12-07', 'attempt' => 2, 'bookingId' => '42',
             'resourceName' => 'Työpiste 3', 'resourceLocation' => '2. kerros', 'resourceType' => 'desk', 'startsAt' => '2026-12-07T06:00:00Z', 'endsAt' => '2026-12-07T14:00:00Z',
@@ -293,12 +306,16 @@ class SuiteTransferTest extends TestCase
             'due_date' => '2026-12-14', 'completed_at' => now(), 'completed_by_id' => $maija->id,
         ]);
         PlanStage::query()->forceCreate(['plan_id' => $examplePlan->id, 'name' => 'Added to an example plan', 'position' => 9]);
+        (new PlanDocument)->forceFill([
+            'plan_id' => $real->id, 'app' => 'document-expiry-tracker', 'document_id' => '9', 'title' => 'Work permit', 'added_by_id' => $maija->id, 'added_at' => now(),
+        ])->save();
 
         $document = $this->export();
 
         $this->assertSame(['admin@example.com'], array_column($document['users'], 'email'));
         $this->assertSame(['ref', 'email', 'name', 'active', 'prefs'], array_keys($document['users'][0]));
-        $this->assertSame(['templates' => 0, 'templateStages' => 0, 'templateTasks' => 0, 'plans' => 1, 'planStages' => 1, 'planTasks' => 1, 'planBookings' => 0], $document['counts']);
+        $this->assertSame(['templates' => 0, 'templateStages' => 0, 'templateTasks' => 0, 'plans' => 1, 'planStages' => 1, 'planTasks' => 1, 'planBookings' => 0, 'planDocuments' => 1], $document['counts']);
+        $this->assertNull($document['data']['planDocuments'][0]['addedBy']);
         $plan = $document['data']['plans'][0];
         $this->assertSame([null, null, null], [$plan['employeeUser'], $plan['supervisor'], $plan['createdBy']]);
         $task = $document['data']['planTasks'][0];
@@ -364,6 +381,14 @@ class SuiteTransferTest extends TestCase
 
                 return $d;
             },
+            'an invalid document id' => fn (array $d) => array_replace_recursive($d, ['data' => ['planDocuments' => [0 => ['documentId' => 'two words']]]]),
+            'an unknown document status' => fn (array $d) => array_replace_recursive($d, ['data' => ['planDocuments' => [0 => ['status' => 'fine']]]]),
+            'a document link that is not a web address' => fn (array $d) => array_replace_recursive($d, ['data' => ['planDocuments' => [0 => ['url' => 'javascript:alert(1)']]]]),
+            'a duplicate document key' => function (array $d) {
+                $d['data']['planDocuments'][] = ['id' => 999, 'documentId' => '58'] + $d['data']['planDocuments'][0];
+
+                return $d;
+            },
             'a duplicate email' => fn (array $d) => array_replace_recursive($d, ['users' => [1 => ['email' => 'ADMIN@example.com']]]),
             'an invalid time' => fn (array $d) => array_replace_recursive($d, ['data' => ['plans' => [1 => ['archivedAt' => '2026-08-01 09:00:00']]]]),
         ];
@@ -407,7 +432,10 @@ class SuiteTransferTest extends TestCase
             ['from' => 'https://checklists.old.example/', 'to' => 'https://checklists.new.example/'],
             ['from' => 'https://meetings.old', 'to' => 'https://wrong.example'],
             ['from' => 'https://booking.old.example', 'to' => 'https://booking.new.example'],
+            ['from' => 'https://documents.old.example', 'to' => 'https://docs.new.example/d'],
         ])->assertOk();
+
+        $this->assertSame('https://docs.new.example/d/documents/57', PlanDocument::query()->sole()->url);
 
         $this->assertSame(['https://booking.new.example/bookings/41', 'https://booking.new.example/bookings/42'], PlanBooking::query()->orderBy('attempt')->pluck('url')->all());
 

@@ -53,6 +53,11 @@ denial of service through a single request.
   answers are not trusted: their contract, app, types and lengths are checked, every text is shown escaped, and only
   `http` and `https` links are kept, which open in a new tab without a referrer. Only the plan's supervisor and
   administrators can book or cancel, and only for an onboarding in progress.
+- **Documents in Document Expiry Tracker (optional, `SUITE_DOCUMENTS_URL`):** the calls go from the server with the
+  person's own token (kept as above), wait at most 5 seconds and do not follow redirects. The answers are checked in
+  the same way, and only `http` and `https` links are kept. Only the plan's supervisor and administrators can add or
+  remove documents, and only while the plan is not archived; the status is asked only for them, at most once a
+  minute for each document. The form's random key makes adding idempotent.
 - **Suite bar (optional, `SUITE_URL` with single sign-on):** the server asks the suite dashboard for the bell and
   the administrators' messages with the person's own access token (kept as above), waits at most 3 seconds and does
   not follow redirects. The dashboard's answer is checked (types, lengths, `http` and `https` links only, the

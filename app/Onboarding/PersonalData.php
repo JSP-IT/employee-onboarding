@@ -4,6 +4,7 @@ namespace App\Onboarding;
 
 use App\Models\Plan;
 use App\Models\PlanBooking;
+use App\Models\PlanDocument;
 use App\Models\PlanTask;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -55,6 +56,17 @@ final class PersonalData
                 'status' => $booking->status,
                 'booked_by' => $booking->bookedBy?->name,
                 'url' => $booking->url,
+            ])->all(),
+            // The newcomer's expiring documents followed in Document Expiry Tracker.
+            'expiring_documents' => $plan->documents()->with('addedBy')->get()->map(fn (PlanDocument $document) => [
+                'title' => $document->title,
+                'app' => $document->app,
+                'status' => $document->status,
+                'expiry_date' => $document->expiry_on?->toDateString(),
+                'renewed_on' => $document->renewed_on?->toDateString(),
+                'added_by' => $document->addedBy?->name,
+                'added_at' => self::time($document->added_at),
+                'url' => $document->url,
             ])->all(),
         ];
     }

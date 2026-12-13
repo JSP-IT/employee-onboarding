@@ -11,6 +11,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MyTasksController;
 use App\Http\Controllers\PlanBookingController;
 use App\Http\Controllers\PlanController;
+use App\Http\Controllers\PlanDocumentController;
 use App\Http\Controllers\PlanExportController;
 use App\Http\Controllers\PlanStageController;
 use App\Http\Controllers\PlanTaskController;
@@ -57,6 +58,10 @@ Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
     // A desk or room from Office Booking for the newcomer's first days (only with SUITE_BOOKING_URL).
     Route::post('/plans/{plan}/bookings', [PlanBookingController::class, 'store'])->name('plans.bookings.store');
     Route::delete('/plan-bookings/{booking}', [PlanBookingController::class, 'destroy'])->name('plan-bookings.destroy');
+    // The newcomer's expiring documents in Document Expiry Tracker (only with SUITE_DOCUMENTS_URL). Removing only takes
+    // a document off the plan.
+    Route::post('/plans/{plan}/documents', [PlanDocumentController::class, 'store'])->name('plans.documents.store')->middleware('throttle:30,1');
+    Route::delete('/plan-documents/{document}', [PlanDocumentController::class, 'destroy'])->name('plan-documents.destroy');
     Route::post('/plans/{plan}/stages', [PlanStageController::class, 'store'])->name('plans.stages.store');
     Route::put('/plan-stages/{stage}', [PlanStageController::class, 'update'])->name('plan-stages.update');
     Route::delete('/plan-stages/{stage}', [PlanStageController::class, 'destroy'])->name('plan-stages.destroy');

@@ -17,7 +17,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
-> **Status: v0.8.0.** Onboarding notifications in the JSP-IT Business Suite bell, and the suite's bell and administrators' messages in the header. See the [changelog](CHANGELOG.md).
+> **Status: v0.9.0.** A newcomer's expiring documents, such as a hygiene passport or a work permit, followed in the suite's Document Expiry Tracker from the plan's page. See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -70,7 +70,8 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
   for the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard, tasks sent from the
   suite's other apps (for example a meeting's action items), which show where they came from, the person's
   onboarding notifications in the suite's bell, the suite's notification count and administrators' messages in the
-  header, and moving all data to another suite installation.
+  header, a newcomer's expiring documents followed in the suite's Document Expiry Tracker, and moving all data to
+  another suite installation.
 - **Self-hosted**: one Docker image (web application and scheduler), SQLite by default, PostgreSQL supported.
 
 ## Screenshots
@@ -117,7 +118,7 @@ Use another host port with `HTTP_PORT=8090 docker compose up -d`. Put the applic
 terminates HTTPS when it is reachable from other machines, and set `TRUSTED_PROXIES` to the proxy's address.
 
 Ready-made images for `linux/amd64` and `linux/arm64` are published with each release as
-`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.8.0`, or `0.8` for the latest 0.8 release).
+`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.9.0`, or `0.9` for the latest 0.9 release).
 
 ### Sample data
 
@@ -148,13 +149,13 @@ run `docker compose down -v`, which **deletes all data**.
 Requirements: PHP 8.4 or 8.5 with the `intl`, `pdo_sqlite` (or `pdo_pgsql`), `mbstring` and `zlib` extensions, and
 a web server that runs PHP (Apache, nginx with PHP-FPM, Caddy).
 
-1. Download `employee-onboarding-v0.8.0.tar.gz` (or `.zip`) from the
+1. Download `employee-onboarding-v0.9.0.tar.gz` (or `.zip`) from the
    [releases](https://github.com/JSP-IT/employee-onboarding/releases) and check it against `SHA256SUMS`. The archive
    contains the PHP dependencies and the built assets.
 2. Extract it and prepare the application:
 
    ```bash
-   cd employee-onboarding-v0.8.0
+   cd employee-onboarding-v0.9.0
    cp .env.example .env            # then edit APP_URL, APP_ENV=production, APP_DEBUG=false
    php artisan key:generate
    touch database/database.sqlite
@@ -225,7 +226,8 @@ any other standard provider. In [JSP-IT Business Suite](https://github.com/JSP-I
 for you: one sign-in for all the suite's apps, the suite dashboard shows Employee Onboarding's numbers and, in its
 "Today" feed, the day's tasks and first days, the suite's calendars show the deadlines, sessions and first days,
 Meeting Minutes sends action items as tasks into the onboardings in progress and follows how they are doing, a
-supervisor books a desk or room for a newcomer's first days from Office Booking on the plan's page, the suite's bell
+supervisor books a desk or room for a newcomer's first days from Office Booking on the plan's page and adds the
+newcomer's expiring documents to Document Expiry Tracker, the suite's bell
 tells people about tasks given to them, due or late, tasks to confirm and new onboardings, the header shows the
 suite's bell and administrators' messages, and the suite's administrators can fill every app with example data and
 remove it again.
@@ -298,6 +300,9 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
 - **Workspace for the first days.** With `SUITE_BOOKING_URL`, the plan's page books a desk or room for the
   newcomer's first working days from the suite's Office Booking, with the supervisor's own rights there. See
   [Workspace for the first days](#workspace-for-the-first-days).
+- **Documents to keep valid.** With `SUITE_DOCUMENTS_URL`, the plan's page adds the newcomer's expiring documents,
+  such as a hygiene passport or a work permit, to the suite's Document Expiry Tracker and shows their status. See
+  [Documents to keep valid](#documents-to-keep-valid).
 - **Suite export and import.** `GET /api/suite/export`, `GET /api/suite/import` and `POST /api/suite/import`
   (`admin` only) move all data to another installation. See [Suite export and import](#suite-export-and-import).
 
@@ -456,6 +461,40 @@ sign-on, the section is not there and nothing is sent anywhere.
   the page is opened). The bookings are part of the plan's data, its JSON export and the suite export; deleting the
   plan deletes them here, but not in Office Booking.
 
+### Documents to keep valid
+
+With single sign-on and `SUITE_DOCUMENTS_URL` (the internal address of the suite's Document Expiry Tracker, 0.8.0
+or later), the page of an onboarding that is not archived has a **Documents to keep valid** section for the people
+who may change the plan: its supervisor and administrators. It follows the newcomer's documents that expire, such
+as a hygiene passport, an occupational safety card, a work permit or a driving licence. Without the setting, or
+without single sign-on, nothing is sent anywhere.
+
+1. **Add a document to Document Expiry Tracker** asks Document Expiry Tracker where the person can add documents (its
+   categories, with their reminders) and opens a form: the document (the four above are offered as names), the
+   category, a number or identifier and the expiry date (empty when it does not expire).
+2. The document is added there with the newcomer as its holder and a link back to the plan. When the newcomer has an
+   account, they are the responsible person who gets Document Expiry Tracker's reminders; otherwise the person who
+   added it is.
+3. The section lists the documents with a link to each in Document Expiry Tracker (in a new tab), its expiry date and
+   its status: valid, expiring soon, expired, does not expire or archived, and when it was renewed. **Remove** takes a
+   document off the plan; it stays in Document Expiry Tracker.
+
+- **Your own rights.** The calls go from Employee Onboarding's server with the signed-in person's own access token, as
+  for [Workspace for the first days](#workspace-for-the-first-days), so Document Expiry Tracker applies that person's
+  role and categories. A person who signed in with a password, or whose sign-in has expired, is asked to sign in
+  again.
+- **Nothing is lost.** Every call waits at most 5 seconds. When Document Expiry Tracker is not reachable or refuses
+  the document, the form keeps what was typed and tells why. The form carries a random key, and the request the
+  `Idempotency-Key` `employee-onboarding:plan:<plan id>:document:<form key>`, so sending the form again never adds
+  the document twice.
+- **Status.** Document Expiry Tracker's answer is shown as plain text. The status is asked when the supervisor or an
+  administrator opens the plan's page, at most once a minute for each document; the newcomer sees the documents of
+  their own plan but never causes a call. A document whose expiry date has passed shows as expired even before the
+  next answer. If Document Expiry Tracker is down or no longer shows a document, the last known status stays.
+- **Personal documents.** Everyone who can see the category in Document Expiry Tracker sees the document, so mark a
+  personal document such as a work permit confidential there. The documents are part of the plan's personal data,
+  its JSON export and the suite export; deleting the plan deletes them here, but not in Document Expiry Tracker.
+
 ### Suite export and import
 
 `GET /api/suite/export` gives all of the organisation's data as one JSON document (format
@@ -473,6 +512,8 @@ sign-on, the section is not there and nothing is sent anywhere.
   `sourceUrl` and `idempotencyKey`, so a task sent from another app keeps its link and its key.
 - `data.planBookings`: the desks and rooms booked from Office Booking for the first days (`planId`, `date`,
   `attempt`, Office Booking's `bookingId`, the resource, the times, `status`, the booking's `url` and `bookedBy`).
+- `data.planDocuments`: the newcomers' documents in Document Expiry Tracker (`planId`, `app`, the `documentId` there,
+  `title`, the document's `url`, `status`, `expiryOn`, `renewedOn`, `idempotencyKey`, `addedBy` and `addedAt`).
 - `counts`: the number of records of each kind.
 
 The example data is never exported. A real record that refers to an example person loses the reference (a plan its
@@ -496,7 +537,7 @@ document into an empty application:
 The import is all or nothing: the example data is removed first, people are matched by email address
 (case-insensitively) or created without a password, without a single sign-on subject and with the `employee` role
 (single sign-on gives the real role at their first sign-in), the settings are replaced, the records keep their ids,
-and the links to suite apps (`sourceUrl`, `resourceUrl` and the bookings' `url`) that start with a `from` get the `to`
+and the links to suite apps (`sourceUrl`, `resourceUrl` and the bookings' and documents' `url`) that start with a `from` get the `to`
 instead. It answers
 409 `not_empty` when the application has data of its own, 400 `unsupported_format` for another app's or a newer
 format and 400 `invalid_document` (with a `detail`) when anything in the document is wrong, and then changes
@@ -559,7 +600,9 @@ visible only to those who need it, and deletable:
 - **No third parties**: no email, analytics, external fonts, CDNs or other services. Everything stays in your
   database. With single sign-on, the provider you configure tells the application each person's name, email address
   and role at sign-in. With `SUITE_BOOKING_URL`, a desk or room booked on the plan's page goes to the suite's Office
-  Booking with the newcomer's name in its title, only when a supervisor books it.
+  Booking with the newcomer's name in its title, only when a supervisor books it. With `SUITE_DOCUMENTS_URL`, a
+  document added on the plan's page goes to the suite's Document Expiry Tracker with the newcomer's name as its
+  holder and, when they have an account, their email address as the responsible person.
 - **Logs**: the application log contains errors, not plan contents.
 
 As the controller of the personal data, your organisation decides the retention period and tells its employees how
@@ -591,6 +634,7 @@ All settings are environment variables (or `.env` lines). The most important one
 | `SUITE_URL` | *(none)* | Address of the JSP-IT Business Suite dashboard, linked from the header. With single sign-on it also turns on the [suite bar](#notifications-and-messages-in-the-suite). |
 | `SUITE_INTERNAL_URL` | *(none)* | Address of the suite dashboard for calls from this server, for example `http://portal:8080` inside the suite's Compose network. Empty uses `SUITE_URL`. |
 | `SUITE_BOOKING_URL` | *(none)* | Internal address of the suite's Office Booking, for example `http://office-booking:8080`. With single sign-on, supervisors can book a desk or room for a newcomer's first days on the plan's page. See [Workspace for the first days](#workspace-for-the-first-days). |
+| `SUITE_DOCUMENTS_URL` | *(none)* | Internal address of the suite's Document Expiry Tracker, for example `http://documents:8080`. With single sign-on, supervisors can add a newcomer's expiring documents there from the plan's page. See [Documents to keep valid](#documents-to-keep-valid). |
 
 Organisation name, the due-soon days and the retention period are changed in **Settings**.
 
@@ -630,6 +674,7 @@ app/
   Reports/          PDF writer and completion report
   Http/Controllers/ pages and actions        Policies/ permissions
   Oidc/             single sign-on (OpenID Connect); Http/Controllers/Api: the JSP-IT Business Suite endpoints
+  Booking/ Documents/ calls to the suite's Office Booking and Document Expiry Tracker
   Demo/             example templates and the suite's removable example data
   Transfer/         export to and import from another JSP-IT Business Suite installation
   Models/ Enums/ Support/ Console/Commands/

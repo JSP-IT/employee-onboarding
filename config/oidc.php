@@ -44,6 +44,11 @@ return [
     // it turns on booking a desk or room for a newcomer's first days on the plan's page. Empty hides it.
     'booking_url' => rtrim(trim((string) env('SUITE_BOOKING_URL', '')), '/'),
 
+    // Internal address of Document Expiry Tracker in JSP-IT Business Suite, e.g. http://documents:8080. With single
+    // sign-on it turns on adding a newcomer's expiring documents (work permit, driving licence...) there from the plan's
+    // page. Empty hides it.
+    'documents_url' => rtrim(trim((string) env('SUITE_DOCUMENTS_URL', '')), '/'),
+
     // Seconds that the provider's discovery document and signing keys are cached.
     'cache_seconds' => 300,
 ];
