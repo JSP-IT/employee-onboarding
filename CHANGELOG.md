@@ -6,6 +6,30 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-13
+
+### Added
+
+- Documents to keep valid: with `SUITE_DOCUMENTS_URL` and single sign-on, the supervisor of an onboarding that is
+  not archived (or an administrator) adds the newcomer's expiring documents, such as a hygiene passport, an
+  occupational safety card, a work permit or a driving licence, to the suite's Document Expiry Tracker from the
+  plan's page: the category comes from Document Expiry Tracker, the newcomer is the holder and, when they have an
+  account, the responsible person who gets the reminders, and the document links back to the plan.
+- The plan's page lists the documents with a link to each, the expiry date and the status that Document Expiry
+  Tracker tells (valid, expiring soon, expired, does not expire, archived, renewed), asked with the person's own
+  access token at most once a minute for each document. **Remove** takes a document off the plan and leaves it in
+  Document Expiry Tracker.
+- Adding is idempotent: the form's random key gives the `Idempotency-Key`
+  `employee-onboarding:plan:<plan id>:document:<form key>`, so a form sent twice adds one document. When Document
+  Expiry Tracker is down or refuses the document, the form keeps what was typed and tells why.
+- The documents are in the plan's JSON export (`expiring_documents`) and in the suite export and import
+  (`data.planDocuments`), with their links rewritten like the other links to suite apps. The example data has an
+  occupational safety card for the warehouse newcomer.
+
+### Changed
+
+- A new table for the documents (migration applied automatically).
+
 ## [0.8.0] - 2026-12-13
 
 ### Added
@@ -177,7 +201,8 @@ First release.
 - Docker image and Compose setup with a scheduler service; SQLite by default, PostgreSQL supported.
 - Sample data with five example templates (`SEED_DEMO_DATA=true` or `php artisan db:seed`).
 
-[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/JSP-IT/employee-onboarding/compare/v0.6.0...v0.6.1

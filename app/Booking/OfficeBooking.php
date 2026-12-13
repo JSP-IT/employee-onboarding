@@ -36,7 +36,7 @@ final class OfficeBooking
         $responses = Http::pool(function (Pool $pool) use ($dates, $type, $token, $locale): array {
             $requests = [];
             foreach ($dates as $date) {
-                $requests[] = $this->request($pool->as($date), $token, $locale)
+                $requests[] = self::request($pool->as($date), $token, $locale)
                     ->get($this->url('/api/suite/bookings/availability'), ['date' => $date, 'type' => $type]);
             }
 
@@ -66,7 +66,7 @@ final class OfficeBooking
         $responses = Http::pool(function (Pool $pool) use ($bodies, $keys, $token, $locale): array {
             $requests = [];
             foreach ($bodies as $date => $body) {
-                $requests[] = $this->request($pool->as((string) $date), $token, $locale)
+                $requests[] = self::request($pool->as((string) $date), $token, $locale)
                     ->withHeaders(['Idempotency-Key' => $keys[$date]])
                     ->post($this->url('/api/suite/bookings'), $body);
             }
@@ -86,7 +86,7 @@ final class OfficeBooking
     public function cancel(string $token, string $id, string $locale): Booking|Failure
     {
         try {
-            $response = $this->request(Http::withOptions([]), $token, $locale)->delete($this->url('/api/suite/bookings/'.rawurlencode($id)));
+            $response = self::request(Http::withOptions([]), $token, $locale)->delete($this->url('/api/suite/bookings/'.rawurlencode($id)));
         } catch (Throwable) {
             return Failure::of(Failure::UNREACHABLE);
         }
@@ -105,7 +105,7 @@ final class OfficeBooking
         $responses = Http::pool(function (Pool $pool) use ($ids, $token, $locale): array {
             $requests = [];
             foreach ($ids as $id) {
-                $requests[] = $this->request($pool->as($id), $token, $locale)->get($this->url('/api/suite/bookings/'.rawurlencode($id)));
+                $requests[] = self::request($pool->as($id), $token, $locale)->get($this->url('/api/suite/bookings/'.rawurlencode($id)));
             }
 
             return $requests;
@@ -173,7 +173,11 @@ final class OfficeBooking
         return $response instanceof Response && in_array($response->status(), [200, 201], true);
     }
 
-    private function request(PendingRequest $request, string $token, string $locale): PendingRequest
+    /**
+     * A call to another suite app with the person's token: JSON, in their language, 5 seconds at most, without following
+     * redirects. Also used for Document Expiry Tracker (see App\Documents\NewcomerDocuments).
+     */
+    public static function request(PendingRequest $request, string $token, string $locale): PendingRequest
     {
         return $request->withToken($token)->acceptJson()->withHeaders(['Accept-Language' => $locale])
             ->timeout(self::TIMEOUT)->connectTimeout(self::TIMEOUT)->withoutRedirecting();

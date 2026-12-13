@@ -7,6 +7,7 @@ use App\Enums\Responsible;
 use App\Enums\UserRole;
 use App\Models\Plan;
 use App\Models\PlanBooking;
+use App\Models\PlanDocument;
 use App\Models\PlanStage;
 use App\Models\PlanTask;
 use App\Models\Setting;
@@ -30,7 +31,7 @@ use Illuminate\Support\Facades\DB;
 final class SuiteDemo
 {
     /** The tables with example rows, in the order they are removed. */
-    private const TABLES = ['plan_tasks', 'plan_stages', 'plans', 'template_tasks', 'template_stages', 'templates', 'users'];
+    private const TABLES = ['plan_documents', 'plan_tasks', 'plan_stages', 'plans', 'template_tasks', 'template_stages', 'templates', 'users'];
 
     /** The number of example rows stored now (0 when there is no example data). */
     public static function count(): int
@@ -80,12 +81,14 @@ final class SuiteDemo
             }
             PlanTask::query()->where('demo', false)->whereIn('completed_by_id', $people)->update(['completed_by_id' => null]);
             PlanTask::query()->where('demo', false)->whereIn('confirmed_by_id', $people)->update(['confirmed_by_id' => null]);
+            PlanDocument::query()->where('demo', false)->whereIn('added_by_id', $people)->update(['added_by_id' => null]);
             DB::table('sessions')->whereIn('user_id', $people)->delete();
         }
 
         $plans = Plan::query()->where('demo', true)->pluck('id')->all();
         $templates = Template::query()->where('demo', true)->pluck('id')->all();
         PlanBooking::query()->whereIn('plan_id', $plans)->delete();
+        PlanDocument::query()->where('demo', true)->orWhereIn('plan_id', $plans)->delete();
         PlanTask::query()->where('demo', true)->orWhereIn('plan_id', $plans)->delete();
         PlanStage::query()->where('demo', true)->orWhereIn('plan_id', $plans)->delete();
         Plan::query()->whereIn('id', $plans)->delete();
@@ -173,6 +176,19 @@ final class SuiteDemo
         $c->completePast($antti, $today, open: ['workstation']);
         $c->scheduleSessions($antti, '09:00', $zone);
         $this->complete($this->task($antti, $c->title('workstation')), $people['lead'], $earlier(150));
+        // His occupational safety card, followed in Document Expiry Tracker (an example: not linked to that app).
+        (new PlanDocument)->forceFill([
+            'demo' => true,
+            'plan_id' => $antti->id,
+            'app' => 'document-expiry-tracker',
+            'document_id' => 'document-demo-1',
+            'title' => $c->t('Työturvallisuuskortti', 'Occupational safety card'),
+            'status' => PlanDocument::VALID,
+            'expiry_on' => $today->addYears(5)->subMonths(2),
+            'added_by_id' => $people['lead']->id,
+            'added_at' => $earlier(140),
+            'status_checked_at' => $earlier(140),
+        ])->save();
 
         // 3. Starts in four working days, supervised by the administrator: the welcome message is late and the team
         // is told today.

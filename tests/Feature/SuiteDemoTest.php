@@ -6,6 +6,7 @@ use App\Demo\SuiteDemo;
 use App\Enums\PlanStatus;
 use App\Enums\Responsible;
 use App\Models\Plan;
+use App\Models\PlanDocument;
 use App\Models\PlanStage;
 use App\Models\PlanTask;
 use App\Models\Setting;
@@ -31,7 +32,7 @@ class SuiteDemoTest extends TestCase
     private const CLIENT_ID = 'employee-onboarding';
 
     /** @var list<class-string<Model>> */
-    private const MODELS = [User::class, Template::class, TemplateStage::class, TemplateTask::class, Plan::class, PlanStage::class, PlanTask::class];
+    private const MODELS = [User::class, Template::class, TemplateStage::class, TemplateTask::class, Plan::class, PlanStage::class, PlanTask::class, PlanDocument::class];
 
     private FakeOidcProvider $provider;
 
@@ -136,6 +137,11 @@ class SuiteDemoTest extends TestCase
         $this->assertSame(5, $rows[Template::class]);
         $this->assertSame(10, $rows[Plan::class]);
         $this->assertGreaterThan(100, $rows[PlanTask::class]);
+        // The warehouse newcomer's occupational safety card in Document Expiry Tracker, as an example without a link.
+        $card = PlanDocument::query()->where('demo', true)->sole();
+        $this->assertSame(['Occupational safety card', 'valid', '2031-10-08', null, 'Antti Laine'], [
+            $card->title, $card->status, $card->expiry_on?->toDateString(), $card->url, Plan::query()->findOrFail($card->plan_id)->employee_name,
+        ]);
         // Every row of the example plans and templates is marked; the real data is as it was.
         $this->assertSame(0, PlanTask::query()->where('demo', false)->whereIn('plan_id', Plan::query()->where('demo', true)->select('id'))->count());
         $this->assertSame(0, TemplateStage::query()->where('demo', false)->whereIn('template_id', Template::query()->where('demo', true)->select('id'))->count());
@@ -274,12 +280,18 @@ class SuiteDemoTest extends TestCase
         // A task added to an example plan goes with the plan, as when the plan is deleted.
         $examplePlan = Plan::query()->where('demo', true)->where('status', 'active')->firstOrFail();
         $added = PlanTask::query()->forceCreate(['plan_id' => $examplePlan->id, 'plan_stage_id' => $examplePlan->stages()->value('id'), 'title' => 'Added', 'due_date' => '2026-12-10']);
+        // A document added by an example person to a real plan stays, without naming them; one added to an example
+        // plan goes with it.
+        $kept = (new PlanDocument)->forceFill(['plan_id' => $realPlan->id, 'app' => 'document-expiry-tracker', 'document_id' => '7', 'title' => 'Work permit', 'added_by_id' => $maija->id, 'added_at' => now()]);
+        $kept->save();
+        (new PlanDocument)->forceFill(['plan_id' => $examplePlan->id, 'app' => 'document-expiry-tracker', 'document_id' => '8', 'title' => 'Driving licence', 'added_at' => now()])->save();
         $realRows = $this->realRows();
 
         $this->demo('DELETE', $token)->assertOk()->assertExactJson(['contract' => 1, 'app' => self::CLIENT_ID, 'demo' => ['present' => false, 'items' => 0]]);
 
         $this->assertSame(array_fill_keys(self::MODELS, 0), $this->demoRows());
-        $this->assertSame(array_replace($realRows, [PlanTask::class => $realRows[PlanTask::class] - 1]), $this->realRows());
+        $this->assertSame(array_replace($realRows, [PlanTask::class => $realRows[PlanTask::class] - 1, PlanDocument::class => 1]), $this->realRows());
+        $this->assertNull($kept->refresh()->added_by_id);
         $this->assertNull(PlanTask::query()->find($added->id));
         $this->assertNull(Setting::current()->organization_name);
         $this->assertFalse(Setting::current()->demo);
@@ -302,7 +314,7 @@ class SuiteDemoTest extends TestCase
         $this->demo('GET', $token)->assertOk()->assertJsonPath('demo.present', false);
         // Deleting again changes nothing.
         $this->demo('DELETE', $token)->assertOk()->assertJsonPath('demo.items', 0);
-        $this->assertSame(array_replace($realRows, [PlanTask::class => $realRows[PlanTask::class] - 1]), $this->realRows());
+        $this->assertSame(array_replace($realRows, [PlanTask::class => $realRows[PlanTask::class] - 1, PlanDocument::class => 1]), $this->realRows());
     }
 
     public function test_a_real_organisation_name_is_kept(): void

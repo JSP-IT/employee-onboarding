@@ -37,6 +37,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Collection<int, PlanStage> $stages
  * @property-read Collection<int, PlanTask> $tasks
  * @property-read Collection<int, PlanBooking> $bookings
+ * @property-read Collection<int, PlanDocument> $documents
  */
 #[Fillable(['employee_name', 'employee_user_id', 'job_title', 'team', 'start_date', 'supervisor_id', 'welcome_message'])]
 class Plan extends Model
@@ -90,6 +91,16 @@ class Plan extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(PlanBooking::class)->orderBy('date')->orderBy('attempt');
+    }
+
+    /**
+     * The newcomer's expiring documents added to Document Expiry Tracker, the ones that expire first first.
+     *
+     * @return HasMany<PlanDocument, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(PlanDocument::class)->orderByRaw('expiry_on is null')->orderBy('expiry_on')->orderBy('id');
     }
 
     public function isArchived(): bool
