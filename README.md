@@ -17,7 +17,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
-> **Status: v0.6.1.** A dark theme: the app follows the device's light or dark setting. See the [changelog](CHANGELOG.md).
+> **Status: v0.8.0.** Onboarding notifications in the JSP-IT Business Suite bell, and the suite's bell and administrators' messages in the header. See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -67,9 +67,10 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 - **Finnish and English** user interface and PDF reports; each user chooses their language.
 - **Dark theme**: follows the device's light or dark setting. Printed pages and the PDF completion report stay light.
 - **Single sign-on** (optional) with Keycloak, Microsoft Entra ID or any other OpenID Connect provider, a summary
-  for the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard, and tasks sent from the
-  suite's other apps (for example a meeting's action items), which show where they came from, and moving all data
-  to another suite installation.
+  for the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard, tasks sent from the
+  suite's other apps (for example a meeting's action items), which show where they came from, the person's
+  onboarding notifications in the suite's bell, the suite's notification count and administrators' messages in the
+  header, and moving all data to another suite installation.
 - **Self-hosted**: one Docker image (web application and scheduler), SQLite by default, PostgreSQL supported.
 
 ## Screenshots
@@ -116,7 +117,7 @@ Use another host port with `HTTP_PORT=8090 docker compose up -d`. Put the applic
 terminates HTTPS when it is reachable from other machines, and set `TRUSTED_PROXIES` to the proxy's address.
 
 Ready-made images for `linux/amd64` and `linux/arm64` are published with each release as
-`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.6.1`, or `0.6` for the latest 0.6 release).
+`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.8.0`, or `0.8` for the latest 0.8 release).
 
 ### Sample data
 
@@ -147,13 +148,13 @@ run `docker compose down -v`, which **deletes all data**.
 Requirements: PHP 8.4 or 8.5 with the `intl`, `pdo_sqlite` (or `pdo_pgsql`), `mbstring` and `zlib` extensions, and
 a web server that runs PHP (Apache, nginx with PHP-FPM, Caddy).
 
-1. Download `employee-onboarding-v0.6.1.tar.gz` (or `.zip`) from the
+1. Download `employee-onboarding-v0.8.0.tar.gz` (or `.zip`) from the
    [releases](https://github.com/JSP-IT/employee-onboarding/releases) and check it against `SHA256SUMS`. The archive
    contains the PHP dependencies and the built assets.
 2. Extract it and prepare the application:
 
    ```bash
-   cd employee-onboarding-v0.6.1
+   cd employee-onboarding-v0.8.0
    cp .env.example .env            # then edit APP_URL, APP_ENV=production, APP_DEBUG=false
    php artisan key:generate
    touch database/database.sqlite
@@ -224,8 +225,10 @@ any other standard provider. In [JSP-IT Business Suite](https://github.com/JSP-I
 for you: one sign-in for all the suite's apps, the suite dashboard shows Employee Onboarding's numbers and, in its
 "Today" feed, the day's tasks and first days, the suite's calendars show the deadlines, sessions and first days,
 Meeting Minutes sends action items as tasks into the onboardings in progress and follows how they are doing, a
-supervisor books a desk or room for a newcomer's first days from Office Booking on the plan's page, and the suite's
-administrators can fill every app with example data and remove it again.
+supervisor books a desk or room for a newcomer's first days from Office Booking on the plan's page, the suite's bell
+tells people about tasks given to them, due or late, tasks to confirm and new onboardings, the header shows the
+suite's bell and administrators' messages, and the suite's administrators can fill every app with example data and
+remove it again.
 
 **Moving to another suite installation.** The suite exports the data of all its apps, Employee Onboarding's
 included, into one package and imports it into the apps of another, empty installation, for example when an
@@ -272,6 +275,9 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   time, with the same tokens, roles and permissions as the feed. An item has the same id as in the feed of its day.
   A task scheduled on another day than its deadline is at its time as `task:<id>`, and its deadline is the all-day
   item `task:<id>:due`. A missing or invalid `from`, `to` or `tz`, `to` before `from` or a longer range gives 400.
+- **Suite notifications.** `GET /api/suite/notifications?since=<RFC 3339 time>` (any role, with the same tokens)
+  gives the person's notifications for the suite dashboard's bell: see
+  [Notifications and messages in the suite](#notifications-and-messages-in-the-suite).
 - **Suite example data.** `GET /api/suite/demo` (any role) tells whether example data is there and how many rows it
   has; `POST /api/suite/demo?tz=<time zone>` (`admin` only) replaces it with a fresh set and `DELETE` (`admin`
   only) removes it. The example data is a small Finnish company's onboarding in the language of `Accept-Language`:
@@ -282,9 +288,9 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   today in `tz`. Every example row is marked in the database (a `demo` column), and only marked rows are removed:
   real plans and tasks that refer to an example person are kept and move to the administrator or the plan's
   supervisor, as when a user is deleted. An empty organisation name is filled in and emptied again. The example
-  data never triggers anything real: Employee Onboarding sends no email or notifications at all (so nothing ever
-  goes to the example people's `.invalid` addresses), and the scheduled purge of archived plans leaves the example
-  plans alone. The suite's summary, feed and agenda show the example data like any other.
+  data never triggers anything real: Employee Onboarding sends no email at all (so nothing ever goes to the example
+  people's `.invalid` addresses), and the scheduled purge of archived plans leaves the example plans alone. The
+  suite's summary, feed, agenda and bell show the example data like any other.
 - **Tasks from other apps.** Another app of the suite, such as Meeting Minutes, sends a task into an onboarding plan
   from its server with the person's own access token; Employee Onboarding applies the person's own role and
   permissions. There is no setting: the endpoints are there whenever single sign-on is on. See
@@ -294,6 +300,40 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   [Workspace for the first days](#workspace-for-the-first-days).
 - **Suite export and import.** `GET /api/suite/export`, `GET /api/suite/import` and `POST /api/suite/import`
   (`admin` only) move all data to another installation. See [Suite export and import](#suite-export-and-import).
+
+The suite endpoints answer errors as `{"error": "...", "message": "..."}` (JSP-IT interoperability standard), for
+example 401 `unauthorized` or `invalid_token`, 403 `forbidden` and 400 `validation`.
+
+### Notifications and messages in the suite
+
+With single sign-on and `SUITE_URL`, the header gets the suite's bell next to the link back to the dashboard, with the
+number of the person's unread notifications from all the suite's apps, and the suite administrators' messages appear
+as banners under the header. The bell leads to the dashboard's notification panel.
+
+- **Employee Onboarding's notifications** come from what the plans already hold, for the person who signed in:
+  - `task_assigned`: a task of an onboarding in progress given to the person by name (a named person responsible,
+    such as IT support) by someone else: the plan's maker for a task that came with the plan, otherwise someone
+    who manages the plan when the person does not. The time is when the task was added; a task moved to another
+    person later keeps that time, as the application does not store when it was moved.
+  - `task_due` and `task_overdue`: an open task the person is responsible for (as in **My tasks**) is due within the
+    "due soon" days of the settings (from the start of the first of those days), or is late (from the day after the
+    deadline, severity `danger`).
+  - `task_to_confirm`: a task marked done by someone else waits for the person's confirmation: the employee's own, or
+    for an employee without an account the plan's supervisor's.
+  - `new_onboarding`: a plan made by someone else where the person is the new employee or the supervisor.
+
+  Archived plans give none. The ids are stable (`task:<id>:assigned`, `task:<id>:due`, `task:<id>:overdue`,
+  `task:<id>:confirm`, `plan:<id>:new`), and a task's link opens its plan, or **My tasks** for a person who cannot
+  open the plan. `since` defaults to 30 days back; an invalid value gives 400 `validation`. Employee Onboarding keeps
+  no read marks: the dashboard does.
+- **The bar** is loaded by the page's script after the page has appeared: `GET /suite-bar` asks the dashboard
+  (`SUITE_INTERNAL_URL`, or `SUITE_URL`) from the server with the person's own access token, at most 3 seconds, and
+  keeps the answer for a minute; the page asks again every five minutes while it is open. **Dismiss** on a banner
+  (`POST /suite-bar/messages/<id>/dismiss`, with the page's CSRF token) dismisses the message in every app of the suite.
+- Nothing appears without single sign-on, after a password sign-in, or when the dashboard is down, slow or answers
+  something unexpected: the link back to the dashboard stays as before and the page works as usual. The dashboard's
+  answer is checked (types, lengths, http or https links, the panel's address under `SUITE_URL`) and its texts are
+  shown as plain text.
 
 ### Suite task endpoints
 
@@ -548,7 +588,8 @@ All settings are environment variables (or `.env` lines). The most important one
 | `OIDC_CLIENT_SECRET` | *(none)* | The client secret (or `OIDC_CLIENT_SECRET_FILE` with the path of a file that holds it). |
 | `OIDC_PROVIDER_NAME` | *(none)* | Name on the sign-in button, for example `JSP-IT Business Suite`. |
 | `AUTH_LOCAL_LOGIN` | `true` | `false` turns off password sign-in, first-run setup and user and password management when single sign-on is on. |
-| `SUITE_URL` | *(none)* | Address of the JSP-IT Business Suite dashboard, linked from the header. |
+| `SUITE_URL` | *(none)* | Address of the JSP-IT Business Suite dashboard, linked from the header. With single sign-on it also turns on the [suite bar](#notifications-and-messages-in-the-suite). |
+| `SUITE_INTERNAL_URL` | *(none)* | Address of the suite dashboard for calls from this server, for example `http://portal:8080` inside the suite's Compose network. Empty uses `SUITE_URL`. |
 | `SUITE_BOOKING_URL` | *(none)* | Internal address of the suite's Office Booking, for example `http://office-booking:8080`. With single sign-on, supervisors can book a desk or room for a newcomer's first days on the plan's page. See [Workspace for the first days](#workspace-for-the-first-days). |
 
 Organisation name, the due-soon days and the retention period are changed in **Settings**.
@@ -573,7 +614,7 @@ php artisan onboarding:purge-archived
 ## Architecture
 
 - **Laravel 13** (PHP 8.4+) with **Blade** templates and **Tailwind CSS 4** built by Vite. A few lines of plain
-  JavaScript for confirmations; every page works without it.
+  JavaScript for confirmations and the suite bar; every page works without it.
 - **SQLite** by default; **PostgreSQL** supported and tested in CI.
 - A plan is a **copy** of its templates: editing a template never changes existing plans.
 - `app/Onboarding`: working-day deadlines (`WorkingDays`), plan creation from templates (`PlanBuilder`), completion
@@ -613,7 +654,8 @@ tests/Unit          deadlines, progress, PDF tests/Feature  pages, permissions, 
 - Strict Content Security Policy without inline scripts or styles, `X-Frame-Options: DENY`, `nosniff` and a
   same-origin referrer policy. Pages, reports and exports with personal data are not cached.
 - No external services, CDNs, fonts or telemetry. The only outgoing connections go to the single sign-on provider
-  you configure.
+  and the suite apps you configure. The suite bar's calls to the dashboard use the person's own access token, kept
+  in the encrypted server-side session and never sent to the browser.
 
 See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
 

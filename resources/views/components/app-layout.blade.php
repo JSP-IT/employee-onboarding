@@ -15,6 +15,7 @@
 @auth
     @php
         $user = auth()->user();
+        $suiteBar = \App\Suite\SuiteBar::shown(request());
         $nav = [['dashboard', 'dashboard', $user->canSupervise() ? __('app.nav.dashboard') : __('app.nav.my_onboarding')]];
         if ($user->canSupervise()) {
             $nav[] = ['plans.index', 'plans.*', __('app.nav.plans')];
@@ -32,6 +33,15 @@
         <div class="container-page flex h-16 items-center gap-4">
             @if (\App\Oidc\Settings::suiteUrl() !== '')
                 <a href="{{ \App\Oidc\Settings::suiteUrl() }}/" class="nav-link whitespace-nowrap text-sm"><span aria-hidden="true">←</span> {{ __('sso.suite_link') }}</a>
+            @endif
+            @if ($suiteBar)
+                {{-- The bell appears when GET /suite-bar answers (resources/js/app.js). --}}
+                <a href="{{ \App\Oidc\Settings::suiteUrl() }}/notifications" class="nav-link suite-bell" data-suite-bell hidden>
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                    <span class="sr-only">{{ __('app.suite_bar.notifications') }}</span>
+                    <span class="suite-bell-badge" data-suite-bell-badge hidden><span aria-hidden="true" data-suite-bell-count></span><span class="sr-only" data-suite-bell-text></span></span>
+                </a>
+                <span class="sr-only" aria-live="polite" data-suite-bell-live></span>
             @endif
             <a href="{{ route('dashboard') }}" class="flex items-center gap-2 font-semibold text-white no-underline hover:no-underline">
                 <x-logo class="h-7 w-7" />
@@ -78,6 +88,13 @@
             </nav>
         </details>
     </header>
+    @if ($suiteBar)
+        {{-- The administrators' messages of the suite, filled in by resources/js/app.js. --}}
+        <section class="container-page mt-4 flex flex-col gap-2" aria-label="{{ __('app.suite_bar.messages') }}" hidden
+            data-suite-bar data-url="{{ route('suite-bar') }}" data-dismiss-url="{{ url('/suite-bar/messages') }}" data-csrf="{{ csrf_token() }}"
+            data-label-info="{{ __('app.suite_bar.info') }}" data-label-warning="{{ __('app.suite_bar.warning') }}"
+            data-read-more="{{ __('app.suite_bar.read_more') }}" data-dismiss="{{ __('app.suite_bar.dismiss') }}"></section>
+    @endif
 @endauth
 <main id="main" class="container-page py-6 sm:py-8">
     <x-flash />

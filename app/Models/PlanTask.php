@@ -39,6 +39,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $source_url The address of the item in that app (http or https).
  * @property string|null $idempotency_key The caller's Idempotency-Key, unique per person.
  * @property int|null $idempotency_user_id The person who sent the task with the key.
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  * @property-read Plan $plan
  * @property-read PlanStage $stage
  * @property-read User|null $responsibleUser

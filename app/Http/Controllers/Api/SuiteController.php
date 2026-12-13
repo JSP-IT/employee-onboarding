@@ -175,16 +175,28 @@ abstract class SuiteController extends Controller
     }
 
     /** Plain text on one line, at most $max characters. */
-    private static function clip(string $text, int $max): string
+    protected static function clip(string $text, int $max): string
     {
         $text = trim((string) preg_replace('/\s+/u', ' ', $text));
 
         return mb_strlen($text) <= $max ? $text : rtrim(mb_substr($text, 0, $max - 1)).'…';
     }
 
+    /**
+     * An error in the shape of the JSP-IT interoperability standard: {"error", "message"}, the code from the status
+     * (and the challenge for 401).
+     */
     protected function error(int $status, string $message, ?string $challenge = null): JsonResponse
     {
-        $response = response()->json(['message' => $message], $status)->header('Cache-Control', 'no-store');
+        $code = match ($status) {
+            400 => 'validation',
+            401 => str_contains((string) $challenge, 'invalid_token') ? 'invalid_token' : 'unauthorized',
+            403 => 'forbidden',
+            404 => 'not_found',
+            503 => 'unavailable',
+            default => 'error',
+        };
+        $response = response()->json(['error' => $code, 'message' => $message], $status)->header('Cache-Control', 'no-store');
 
         return $challenge === null ? $response : $response->header('WWW-Authenticate', $challenge);
     }

@@ -147,6 +147,31 @@
         @apply border-amber-300 bg-amber-50 text-amber-950;
     }
 
+    .alert-info {
+        @apply border-brand-100 bg-brand-50 text-brand-900;
+    }
+
+    /* The suite bar: the bell in the header and the administrators' messages under it (resources/js/app.js). */
+    .suite-bell {
+        @apply relative inline-flex items-center gap-1 px-2;
+    }
+
+    .suite-bell-badge {
+        @apply min-w-5 rounded-full bg-amber-400 px-1.5 text-center text-xs leading-5 font-semibold text-slate-950;
+    }
+
+    .suite-banner {
+        @apply flex flex-wrap items-center gap-x-3 gap-y-2;
+    }
+
+    .suite-banner a {
+        @apply font-medium text-current underline;
+    }
+
+    .suite-banner > button {
+        @apply ml-auto;
+    }
+
     .dl-grid {
         @apply grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[minmax(10rem,auto)_1fr];
     }
@@ -260,6 +285,11 @@
 
 [hidden] {
     display: none !important;
+}
+
+/* The main content takes focus after a suite message is dismissed; it is not a control, so it gets no outline. */
+main[tabindex='-1']:focus {
+    outline: none;
 }
 
 /*

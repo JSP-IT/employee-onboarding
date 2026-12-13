@@ -40,4 +40,21 @@ return [
         'stage_name' => 'Stage: :stage',
         'stage' => 'Other tasks',
     ],
+    'notifications' => [
+        'since' => 'since must be a date and time in RFC 3339 format, such as 2026-11-12T08:00:00Z.',
+        'kinds' => [
+            'task_assigned' => 'Tasks given to you',
+            'task_due' => 'Tasks due soon',
+            'task_overdue' => 'Overdue tasks',
+            'task_to_confirm' => 'Tasks waiting for your confirmation',
+            'new_onboarding' => 'New onboardings',
+        ],
+        'assigned' => 'New task for you: :title',
+        'due' => 'Task due :date: :title',
+        'overdue' => 'Task overdue, it was due :date: :title',
+        'to_confirm' => 'Confirm that this is done: :title',
+        'done_by' => 'Marked done by :name',
+        'own_plan' => 'Your onboarding plan is ready',
+        'supervised_plan' => 'New onboarding to supervise: :name',
+    ],
 ];
