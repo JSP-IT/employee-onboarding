@@ -40,4 +40,21 @@ return [
         'stage_name' => 'Vaihe: :stage',
         'stage' => 'Muut tehtävät',
     ],
+    'notifications' => [
+        'since' => 'since on annettava RFC 3339 -muodossa, esimerkiksi 2026-11-12T08:00:00Z.',
+        'kinds' => [
+            'task_assigned' => 'Sinulle annetut tehtävät',
+            'task_due' => 'Pian erääntyvät tehtävät',
+            'task_overdue' => 'Myöhässä olevat tehtävät',
+            'task_to_confirm' => 'Vahvistustasi odottavat tehtävät',
+            'new_onboarding' => 'Uudet perehdytykset',
+        ],
+        'assigned' => 'Uusi tehtävä sinulle: :title',
+        'due' => 'Tehtävä erääntyy :date: :title',
+        'overdue' => 'Tehtävä myöhässä, eräpäivä oli :date: :title',
+        'to_confirm' => 'Vahvista, että tämä on tehty: :title',
+        'done_by' => 'Merkitsi tehdyksi :name',
+        'own_plan' => 'Perehdytyssuunnitelmasi on valmis',
+        'supervised_plan' => 'Uusi perehdytys ohjattavaksesi: :name',
+    ],
 ];

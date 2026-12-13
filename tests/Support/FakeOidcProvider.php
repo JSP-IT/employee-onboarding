@@ -42,6 +42,9 @@ final class FakeOidcProvider
     /** The token endpoint refuses every refresh token, as after the provider's session ended. */
     public bool $refuseRefresh = false;
 
+    /** Answers the other requests, such as those to the suite dashboard; null (or a null answer) leaves them to other fakes. */
+    public ?\Closure $others = null;
+
     private function __construct(public readonly string $clientId) {}
 
     /** Turns single sign-on on with this provider. */
@@ -77,7 +80,7 @@ final class FakeOidcProvider
                     ['use' => 'enc', 'alg' => 'RSA-OAEP', 'kid' => 'encryption-key'] + self::otherKey()['jwk'],
                 ]]),
                 self::ISSUER.'/protocol/openid-connect/token' => $provider->tokenResponse($request),
-                default => null,
+                default => $provider->others === null ? null : ($provider->others)($request),
             };
         });
 

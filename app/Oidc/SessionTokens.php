@@ -13,8 +13,9 @@ use Throwable;
 
 /**
  * The person's own access token for calls to other apps of JSP-IT Business Suite, such as booking a desk from Office
- * Booking. Single sign-on keeps the tokens in the server-side session, which is stored encrypted in the database;
- * they never go to the browser or into logs, and signing out discards them with the session.
+ * Booking, and for the suite bar's calls to the suite dashboard. Single sign-on keeps the tokens in the server-side
+ * session, which is stored encrypted in the database; they never go to the browser or into logs, and signing out
+ * discards them with the session.
  *
  * An access token that expires within 30 seconds is refreshed with the refresh token. Requests of the same session
  * refresh one at a time (a cache lock on the refresh token), and a request that waited takes the tokens the other one

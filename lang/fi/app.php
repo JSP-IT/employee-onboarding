@@ -46,5 +46,14 @@ return [
         'next' => 'Seuraava',
         'showing' => 'Näytetään :from–:to / :total',
     ],
+    'suite_bar' => [
+        'notifications' => 'Ilmoitukset',
+        'unread' => ':count lukematon|:count lukematonta',
+        'messages' => 'Ylläpitäjien tiedotteet',
+        'info' => 'Tiedote',
+        'warning' => 'Varoitus',
+        'read_more' => 'Lue lisää',
+        'dismiss' => 'Sulje',
+    ],
     'footer' => 'Perehdytys tallentaa vain perehdyttämiseen tarvittavat tiedot. Älä kirjaa terveys-, perhe- tai henkilötunnustietoja tai muita arkaluonteisia tietoja.',
 ];

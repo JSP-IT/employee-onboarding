@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\SuiteAgendaController;
 use App\Http\Controllers\Api\SuiteDemoController;
 use App\Http\Controllers\Api\SuiteFeedController;
+use App\Http\Controllers\Api\SuiteNotificationsController;
 use App\Http\Controllers\Api\SuiteSummaryController;
 use App\Http\Controllers\Api\SuiteTaskController;
 use App\Http\Controllers\Api\SuiteTransferController;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/suite/summary', SuiteSummaryController::class)->name('suite.summary');
 Route::get('/suite/feed', SuiteFeedController::class)->name('suite.feed');
 Route::get('/suite/agenda', SuiteAgendaController::class)->name('suite.agenda');
+Route::get('/suite/notifications', SuiteNotificationsController::class)->name('suite.notifications');
 Route::controller(SuiteDemoController::class)->group(function () {
     Route::get('/suite/demo', 'show')->name('suite.demo');
     Route::post('/suite/demo', 'store');

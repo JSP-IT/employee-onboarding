@@ -46,6 +46,20 @@ final class Settings
         return (string) config('oidc.suite_url');
     }
 
+    /** Address of the suite dashboard for calls from this server: SUITE_INTERNAL_URL, or SUITE_URL. */
+    public static function suiteInternalUrl(): string
+    {
+        $internal = (string) config('oidc.suite_internal_url');
+
+        return $internal !== '' ? $internal : self::suiteUrl();
+    }
+
+    /** The suite bar (the bell and the administrators' messages) is there: SUITE_URL is set and single sign-on is on. */
+    public static function suiteBarEnabled(): bool
+    {
+        return self::enabled() && self::suiteUrl() !== '';
+    }
+
     /** Internal address of Office Booking (SUITE_BOOKING_URL) without a trailing slash, or an empty string. */
     public static function bookingUrl(): string
     {
@@ -116,6 +130,10 @@ final class Settings
         }
         if (self::suiteUrl() !== '' && ! self::isHttpUrl(self::suiteUrl())) {
             $problems[] = 'SUITE_URL must start with https:// or http://.';
+        }
+        $internal = (string) config('oidc.suite_internal_url');
+        if ($internal !== '' && ! self::isHttpUrl($internal)) {
+            $problems[] = 'SUITE_INTERNAL_URL must start with https:// or http://.';
         }
         if (self::bookingUrl() !== '' && ! self::isHttpUrl(self::bookingUrl())) {
             $problems[] = 'SUITE_BOOKING_URL must start with https:// or http://.';

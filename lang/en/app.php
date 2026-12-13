@@ -46,5 +46,14 @@ return [
         'next' => 'Next',
         'showing' => 'Showing :from–:to of :total',
     ],
+    'suite_bar' => [
+        'notifications' => 'Notifications',
+        'unread' => ':count unread|:count unread',
+        'messages' => 'Messages from the administrators',
+        'info' => 'Notice',
+        'warning' => 'Warning',
+        'read_more' => 'Read more',
+        'dismiss' => 'Dismiss',
+    ],
     'footer' => 'Employee Onboarding stores only the information an onboarding needs. Do not enter health, family, identity number or other sensitive information.',
 ];
