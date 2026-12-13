@@ -6,6 +6,30 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-13
+
+### Added
+
+- `GET /api/suite/notifications?since=`: the person's notifications for the bell of the JSP-IT Business Suite
+  dashboard, from what the plans already hold: tasks given to the person by name by someone else
+  (`task_assigned`), their open tasks due within the "due soon" days (`task_due`) or late (`task_overdue`), tasks
+  marked done by someone else that wait for their confirmation (`task_to_confirm`), and new onboardings where they
+  are the new employee or the supervisor (`new_onboarding`). Stable ids, newest first, at most 100; archived plans
+  give none. Five kinds, so each can be turned off in the dashboard.
+- **Suite bar**: with single sign-on and `SUITE_URL`, the header shows the suite's bell with the number of unread
+  notifications next to the link back to the dashboard, and the suite administrators' messages as banners under the
+  header, with **Read more** and **Dismiss**. The page loads it after it has appeared from `GET /suite-bar`, which asks
+  the dashboard with the person's own access token (3 seconds at most, kept for a minute), and refreshes the count
+  every five minutes. Nothing shows when the dashboard is down, slow or answers something unexpected.
+- New optional setting `SUITE_INTERNAL_URL`: the dashboard's address for calls from the server, for example
+  `http://portal:8080` in the suite's Compose network. Without it `SUITE_URL` is used.
+
+### Changed
+
+- The errors of the suite endpoints carry a stable code next to the message, `{"error": "...", "message": "..."}`
+  (`unauthorized`, `invalid_token`, `forbidden`, `not_found`, `validation`, `unavailable`), as in the JSP-IT
+  interoperability standard.
+
 ## [0.7.0] - 2026-12-12
 
 ### Added
@@ -153,7 +177,9 @@ First release.
 - Docker image and Compose setup with a scheduler service; SQLite by default, PostgreSQL supported.
 - Sample data with five example templates (`SEED_DEMO_DATA=true` or `php artisan db:seed`).
 
-[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/JSP-IT/employee-onboarding/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/JSP-IT/employee-onboarding/compare/v0.5.0...v0.5.1

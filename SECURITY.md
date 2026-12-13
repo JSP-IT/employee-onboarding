@@ -13,8 +13,8 @@ We aim to acknowledge reports within 5 business days and will agree on a fix and
 
 | Version | Supported |
 | --- | --- |
-| 0.6.x | Yes |
-| < 0.6 | No |
+| 0.8.x | Yes |
+| < 0.8 | No |
 
 ## Scope
 
@@ -37,9 +37,10 @@ denial of service through a single request.
   are checked for their signature (keys from the provider's `jwks_uri`), issuer, audience, expiry and nonce. People
   are linked to users by the provider's subject, or by an email address only when the provider has verified it.
   Users created by single sign-on have no password. `GET /api/suite/summary`, `GET /api/suite/feed`,
-  `GET /api/suite/agenda`, `/api/suite/demo`, `GET /api/suite/tasks/targets`, `POST /api/suite/tasks`,
-  `GET /api/suite/tasks`, `GET /api/suite/export` and `/api/suite/import` accept only signed access tokens of the provider whose audience includes the application's client, and count or list
-  only what the person may see. Only administrators can add or remove the example data; its people have no
+  `GET /api/suite/agenda`, `GET /api/suite/notifications`, `/api/suite/demo`, `GET /api/suite/tasks/targets`,
+  `POST /api/suite/tasks`, `GET /api/suite/tasks`, `GET /api/suite/export` and `/api/suite/import` accept only
+  signed access tokens of the provider whose audience includes the application's client, and count or list only
+  what the person may see; the notifications are only the person's own tasks, confirmations and onboardings. Only administrators can add or remove the example data; its people have no
   password, no single sign-on subject and an `.invalid` address, and are never linked to a person who signs in.
   Tasks sent by another app are added only to plans that the person may change on the plan's page, with the
   person's own permissions. Their fields are checked for type and length; the link to the source must be an
@@ -52,6 +53,11 @@ denial of service through a single request.
   answers are not trusted: their contract, app, types and lengths are checked, every text is shown escaped, and only
   `http` and `https` links are kept, which open in a new tab without a referrer. Only the plan's supervisor and
   administrators can book or cancel, and only for an onboarding in progress.
+- **Suite bar (optional, `SUITE_URL` with single sign-on):** the server asks the suite dashboard for the bell and
+  the administrators' messages with the person's own access token (kept as above), waits at most 3 seconds and does
+  not follow redirects. The dashboard's answer is checked (types, lengths, `http` and `https` links only, the
+  panel's address under `SUITE_URL`), and the page's script shows its texts as plain text. A dismissal is a `POST`
+  with the CSRF token.
 - **Moving to another suite installation:** only administrators can export all data or import it. The export
   contains no passwords, sessions, single sign-on subjects or example data. The import works only while the
   application has no templates or plans of its own, checks the whole document before writing anything, writes
@@ -83,7 +89,7 @@ denial of service through a single request.
 - **Container:** the image runs as the unprivileged `www-data` user, the application code is read-only for it, and
   only `/data`, `storage` and `bootstrap/cache` are writable.
 - **No external services:** no email, CDNs, web fonts, analytics or telemetry; the only outgoing connections go
-  to the single sign-on provider you configure.
+  to the single sign-on provider and the suite apps you configure.
 
 ## Running it safely
 
