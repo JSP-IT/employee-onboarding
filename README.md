@@ -739,7 +739,8 @@ php scripts/check-licenses.php               # dependency licences
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). The README screenshots are made with `scripts/screenshots.mjs` from two
-instances with sample data (English and Finnish).
+instances with sample data (English and Finnish); the Finnish instance also gives a Finnish version of every English
+screenshot in `docs/screenshots/fi/`, with the same file name.
 
 ## License
 
