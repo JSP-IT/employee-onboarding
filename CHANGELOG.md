@@ -6,10 +6,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-25
+
 ### Security
 
-- Updated Symfony to 7.4.27 and league/commonmark to 2.11.4, which fix known vulnerabilities (among them CVE-2026-149619
-  and CVE-2026-149621).
+- Updated Laravel to 13.48.0, Symfony to 7.4.27, Guzzle to 8.8.1 and league/commonmark to 2.11.4, which fix known
+  vulnerabilities, some of them rated high (the release notes name them). No visible changes.
+
+### Changed
+
+- The README screenshots are retaken and also come in Finnish (`docs/screenshots/fi/`).
 
 ## [0.9.0] - 2026-12-13
 
@@ -206,7 +212,8 @@ First release.
 - Docker image and Compose setup with a scheduler service; SQLite by default, PostgreSQL supported.
 - Sample data with five example templates (`SEED_DEMO_DATA=true` or `php artisan db:seed`).
 
-[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/JSP-IT/employee-onboarding/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.6.1...v0.7.0
