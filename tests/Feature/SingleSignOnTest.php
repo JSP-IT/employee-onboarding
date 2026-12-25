@@ -371,13 +371,22 @@ class SingleSignOnTest extends TestCase
         $this->assertLessThanOrEqual(now()->addMinute()->getTimestamp() + 1, $cookie->getExpiresTime());
 
         // A page that needs signing in leads through the sign-in page to single sign-on, which returns to that page.
-        $this->get('/plans?status=active')->assertRedirect(route('login'));
-        $this->get(route('login'))->assertRedirect(route('oidc.login', ['next' => '/plans?status=active']));
+        $this->get('/plans?status=active')->assertRedirect(route('login', ['next' => '/plans?status=active']));
+        $this->get(route('login', ['next' => '/plans?status=active']))->assertRedirect(route('oidc.login', ['next' => '/plans?status=active']));
         $this->signIn($this->provider->person('sub-1', 'a@example.com', 'employee'), '/plans?status=active')
             ->assertOk()->assertSee('content="0;url=/plans?status=active"', false);
 
-        // An address that does not stay in the application is not used.
+        // So does a link in an email or in another app, after which the browser leaves the session cookie out: the page
+        // is in the address of the sign-in page and not only in the session.
         auth()->logout();
+        $link = $this->get('/plans?status=active')->headers->get('Location');
+        $this->flushSession();
+        $this->get($link)->assertRedirect(route('oidc.login', ['next' => '/plans?status=active']));
+
+        // An address that does not stay in the application is not used.
+        foreach (['//evil.example', 'https://evil.example', "/\t/evil.example"] as $next) {
+            $this->get(route('login', ['next' => $next]))->assertRedirect(route('oidc.login', ['next' => '/']));
+        }
         foreach (['//evil.example', 'https://evil.example'] as $intended) {
             $this->withSession(['url.intended' => $intended])->get(route('login'))->assertRedirect(route('oidc.login', ['next' => '/']));
         }
