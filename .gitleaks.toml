@@ -1,0 +1,12 @@
+# Secret scanning configuration (gitleaks), used by .github/workflows/security.yml.
+# The default rules, with exceptions only for exact made-up values in the named files.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up key of the document store tests"
+condition = "AND"
+paths = ['''^tests/Feature/NewcomerDocumentsTest\.php$''']
+regexes = [
+  '''^abcdefghij0123456789$''',
+]
