@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Security
+
+- Updated Symfony to 7.4.27 and league/commonmark to 2.11.4, which fix known vulnerabilities (among them CVE-2026-149619
+  and CVE-2026-149621).
+
 ## [0.9.0] - 2026-12-13
 
 ### Added
