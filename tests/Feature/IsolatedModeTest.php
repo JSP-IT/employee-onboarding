@@ -112,7 +112,7 @@ class IsolatedModeTest extends TestCase
         $this->admin(['email' => 'admin@example.com', 'password' => self::PASSWORD]);
 
         $this->get(route('login'))->assertOk()->assertSee('name="password"', false)
-            ->assertDontSee(route('oidc.login'))->assertDontSee('JSP-IT Business Suite')->assertDontSee($this->server->url());
+            ->assertDontSee(route('oidc.login'))->assertDontSee('Business Suite')->assertDontSee($this->server->url());
         $this->post(route('login'), ['email' => 'admin@example.com', 'password' => self::PASSWORD])->assertRedirect(route('dashboard'));
         $this->assertAuthenticated();
         $this->post(route('logout'))->assertRedirect(route('login'));
@@ -141,6 +141,10 @@ class IsolatedModeTest extends TestCase
         $this->post(route('plans.documents.store', $plan), [])->assertNotFound();
         $this->get(route('suite-bar'))->assertNoContent();
         $this->post(route('suite-bar.dismiss', 1))->assertNoContent();
+        foreach (['en', 'fi'] as $language) {
+            $this->post(route('locale', $language))->assertRedirect();
+            $this->assertSame($language, auth()->user()->fresh()->locale);
+        }
         $this->post(route('logout'))->assertRedirect(route('login'));
 
         $this->assertFalse($this->server->wasContacted());

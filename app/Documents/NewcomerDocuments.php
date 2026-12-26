@@ -341,7 +341,7 @@ final class NewcomerDocuments
         }
         $name = self::text($json['name'] ?? null, 100);
 
-        return ['app' => $json['app'], 'name' => $name !== null && $name !== '' ? $name : SuiteApps::name($json['app']), 'targets' => $targets];
+        return ['app' => $json['app'], 'name' => SuiteApps::name($json['app'], (string) $name), 'targets' => $targets];
     }
 
     /**

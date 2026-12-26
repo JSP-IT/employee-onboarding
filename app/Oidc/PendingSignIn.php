@@ -2,12 +2,14 @@
 
 namespace App\Oidc;
 
+use App\Suite\SuiteLanguage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie as CookieFactory;
 use Symfony\Component\HttpFoundation\Cookie;
 
 /**
- * A sign-in that waits for the provider's callback: state, nonce, PKCE verifier and the page to return to.
+ * A sign-in that waits for the provider's callback: state, nonce, PKCE verifier, the page to return to and the language
+ * chosen in the suite, if the address had one.
  *
  * The session cookie is SameSite=Strict, so the browser does not send it with the callback, which is a cross-site
  * navigation from the provider. The pending sign-in is therefore kept in a cookie of its own: short-lived (10
@@ -23,11 +25,12 @@ final readonly class PendingSignIn
         public string $verifier,
         public string $next,
         public int $createdAt,
+        public ?string $language = null,
     ) {}
 
-    public static function begin(string $next): self
+    public static function begin(string $next, ?string $language = null): self
     {
-        return new self(self::randomToken(), self::randomToken(), self::randomToken().self::randomToken(), $next, now()->getTimestamp());
+        return new self(self::randomToken(), self::randomToken(), self::randomToken().self::randomToken(), $next, now()->getTimestamp(), $language);
     }
 
     /** The pending sign-in of the request, if its cookie is present, well-formed and not older than 10 minutes. */
@@ -46,12 +49,12 @@ final readonly class PendingSignIn
             return null;
         }
 
-        return new self($data['state'], $data['nonce'], $data['verifier'], $data['next'], $data['created_at']);
+        return new self($data['state'], $data['nonce'], $data['verifier'], $data['next'], $data['created_at'], SuiteLanguage::checked($data['language'] ?? null));
     }
 
     public function cookie(Request $request): Cookie
     {
-        $value = (string) json_encode(['state' => $this->state, 'nonce' => $this->nonce, 'verifier' => $this->verifier, 'next' => $this->next, 'created_at' => $this->createdAt]);
+        $value = (string) json_encode(['state' => $this->state, 'nonce' => $this->nonce, 'verifier' => $this->verifier, 'next' => $this->next, 'created_at' => $this->createdAt, 'language' => $this->language]);
 
         return CookieFactory::make(self::cookieName($request), $value, self::TTL_SECONDS / 60, '/', null, self::secure($request), true, false, 'lax');
     }

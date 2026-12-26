@@ -11,7 +11,7 @@
 A self-hosted **employee onboarding planner** for small and medium-sized businesses. Build onboarding plans from
 reusable **templates**, give every task a **responsible person and a deadline**, follow the **progress** of each new
 employee, let the employee **complete and confirm** their own tasks on their phone, and export a **PDF completion
-report** when the onboarding is done. Finnish and English.
+report** when the onboarding is done. Finnish and English. In Finnish the app is called *Perehdytys*.
 
 Runs on your own server with SQLite (or PostgreSQL). No paid services, email or telemetry, and no external APIs are needed.
 
@@ -311,7 +311,7 @@ is done here, the meeting's page shows it as done.
 - **Sending twice** does not make two bookings, documents or tasks.
 - **In isolated mode** the integrations are off, and this app does not answer the other apps either. The PDF report and
   the JSON files work.
-- **Not connected**: JSP-StaffManager. A new employee is added to each app that needs them.
+- **Not connected**: Staff Manager. A new employee is added to each app that needs them.
 
 How the apps of the suite work together:
 [app connections](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/app-connections.md).
@@ -382,6 +382,13 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   (OpenID Connect Back-Channel Logout, `POST /auth/oidc/backchannel-logout`), and the sessions that came from the same
   sign-in at the provider end here too: a page that is open leads to the sign-in at its next request. The person's other browsers and password sign-ins stay. If the app
   does not answer when the provider calls, the session ends after `SESSION_LIFETIME` minutes without use, as before.
+- **Language.** From version 0.10.0 the app is in the language the person has chosen in JSP-IT Business Suite, from the first
+  page on: the dashboard's links have it (`/auth/oidc/login?next=…&lang=fi`), and the
+  [suite bar](#notifications-and-messages-in-the-suite) gives it to a page opened in another way. It is saved as the
+  person's own language. Changing the language here
+  tells it to the dashboard (`PUT /api/suite-bar/language`, with the person's own access token), so the other apps follow.
+  A page is never loaded again over something typed: then the next page is in the new language. Without the suite and in
+  isolated mode the app's language is its own.
 - **Suite summary.** `GET /api/suite/summary` answers the suite dashboard with the person's open and overdue tasks,
   and for supervisors and administrators the overdue tasks and the onboardings in progress that they can see; for
   employees, the tasks waiting for their confirmation. It accepts only the provider's access tokens whose audience
@@ -763,7 +770,7 @@ All settings are environment variables (or `.env` lines). The most important one
 | `OIDC_ISSUER` | *(none)* | Single sign-on provider, for example `https://auth.example.com/realms/jsp-suite`. Turns single sign-on on; the redirect addresses are built from `APP_URL`. See [Single sign-on](#single-sign-on-and-jsp-it-business-suite). |
 | `OIDC_CLIENT_ID` | `employee-onboarding` | The application's client id at the provider. |
 | `OIDC_CLIENT_SECRET` | *(none)* | The client secret (or `OIDC_CLIENT_SECRET_FILE` with the path of a file that holds it). |
-| `OIDC_PROVIDER_NAME` | *(none)* | Name on the sign-in button, for example `JSP-IT Business Suite`. |
+| `OIDC_PROVIDER_NAME` | *(none)* | Name on the sign-in button, for example `Business Suite`. |
 | `AUTH_LOCAL_LOGIN` | `true` | `false` turns off password sign-in, first-run setup and user and password management when single sign-on is on. |
 | `SUITE_URL` | *(none)* | Address of the JSP-IT Business Suite dashboard, linked from the header. With single sign-on it also turns on the [suite bar](#notifications-and-messages-in-the-suite). |
 | `SUITE_INTERNAL_URL` | *(none)* | Address of the suite dashboard for calls from this server, for example `http://portal:8080` inside the suite's Compose network. Empty uses `SUITE_URL`. |

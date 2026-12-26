@@ -369,14 +369,14 @@ class SuiteTaskTest extends TestCase
         $this->get(route('tasks.edit', $task))->assertOk()->assertSee('From Meeting Minutes: Weekly meeting 7.12.2026');
 
         $supervisor->forceFill(['locale' => 'fi'])->save();
-        $this->actingAs($supervisor->refresh())->get(route('plans.show', $plan))->assertOk()->assertSee('Sovelluksesta Meeting Minutes: Weekly meeting 7.12.2026');
+        $this->actingAs($supervisor->refresh())->get(route('plans.show', $plan))->assertOk()->assertSee('Sovelluksesta Kokousmuistio: Weekly meeting 7.12.2026');
 
         // Without a title the app is named; an app that Employee Onboarding does not know is named by its id; without
         // an address there is no link.
         $this->send($this->tokenFor($supervisor), $this->body($plan, ['title' => 'Second', 'source' => ['app' => 'business-checklists']]))->assertCreated();
         $this->send($this->tokenFor($supervisor), $this->body($plan, ['title' => 'Third', 'source' => ['app' => 'some-new-app', 'title' => 'Item <i>7</i>']]))->assertCreated();
         $page = $this->get(route('plans.show', $plan))->assertOk();
-        $page->assertSee('Sovelluksesta Business Checklists');
+        $page->assertSee('Sovelluksesta Tarkistuslistat');
         $page->assertSee('Sovelluksesta some-new-app: Item &lt;i&gt;7&lt;/i&gt;', false);
 
         // A task without a source shows none.

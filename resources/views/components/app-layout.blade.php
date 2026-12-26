@@ -30,25 +30,22 @@
         ];
     @endphp
     <header class="bg-header text-white">
-        <div class="container-page flex min-h-16 flex-wrap items-center gap-x-2 py-2 sm:flex-nowrap sm:gap-x-4 xl:gap-x-3">
+        <div class="container-page flex min-h-16 flex-wrap items-center gap-x-2 py-2 sm:gap-x-4 md:flex-nowrap xl:gap-x-3">
             @if (\App\Oidc\Settings::suiteUrl() !== '')
-                {{-- Always first and always visible; the short text is for narrow screens. --}}
-                <a href="{{ \App\Oidc\Settings::suiteUrl() }}/" class="nav-link shrink-0 px-2 whitespace-nowrap sm:px-3" aria-label="{{ __('sso.suite_link') }}" data-suite-link><span aria-hidden="true">←</span> <span class="hidden md:inline">{{ __('sso.suite_link') }}</span><span class="md:hidden">{{ __('sso.suite_link_short') }}</span></a>
+                {{-- Always first, with the full name. Below 768 px on a thin row of its own above the app's name. --}}
+                <a href="{{ \App\Oidc\Settings::suiteUrl() }}/" class="nav-link shrink-0 whitespace-nowrap max-md:-ml-2 max-md:px-2 max-md:py-1 max-md:text-xs" data-suite-link><span aria-hidden="true">←</span> {{ __('sso.suite_link') }}</a>
+                <span class="basis-full md:hidden" data-suite-row></span>
             @endif
             @if ($suiteBar)
-                {{-- The bell appears when GET /suite-bar answers (resources/js/app.js). --}}
-                <a href="{{ \App\Oidc\Settings::suiteUrl() }}/notifications" class="nav-link suite-bell" data-suite-bell hidden>
+                {{-- The bell appears when GET /suite-bar answers (resources/js/app.js). On a narrow screen it is beside the account. --}}
+                <a href="{{ \App\Oidc\Settings::suiteUrl() }}/notifications" class="nav-link suite-bell max-md:order-1" data-suite-bell hidden>
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
                     <span class="sr-only">{{ __('app.suite_bar.notifications') }}</span>
                     <span class="suite-bell-badge" data-suite-bell-badge hidden><span aria-hidden="true" data-suite-bell-count></span><span class="sr-only" data-suite-bell-text></span></span>
                 </a>
                 <span class="sr-only" aria-live="polite" data-suite-bell-live></span>
             @endif
-            @if (\App\Oidc\Settings::suiteUrl() !== '')
-                {{-- On a phone the app's name and the account are on a row of their own. --}}
-                <span class="basis-full sm:hidden" data-suite-row></span>
-            @endif
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-2 font-semibold text-white no-underline hover:no-underline">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-2 font-semibold text-white no-underline hover:no-underline {{ $suiteBar ? 'max-md:grow max-md:basis-0 max-[24rem]:text-sm' : '' }}">
                 <x-logo class="h-7 w-7 shrink-0" />
                 <span class="leading-tight sm:whitespace-nowrap">{{ __('app.name') }}</span>
             </a>
@@ -67,7 +64,7 @@
                     @endforeach
                 @endcan
             </nav>
-            <div class="ml-auto flex items-center gap-2">
+            <div class="{{ $suiteBar ? 'max-md:order-2 md:ml-auto' : 'ml-auto' }} flex items-center gap-2">
                 {{-- On a phone the languages are in the account menu, and the name is an icon. --}}
                 <div class="hidden sm:block"><x-locale-switch dark /></div>
                 <details class="relative">
@@ -105,7 +102,7 @@
     @if ($suiteBar)
         {{-- The administrators' messages of the suite, filled in by resources/js/app.js. --}}
         <section class="container-page mt-4 flex flex-col gap-2" aria-label="{{ __('app.suite_bar.messages') }}" hidden
-            data-suite-bar data-url="{{ route('suite-bar') }}" data-dismiss-url="{{ url('/suite-bar/messages') }}" data-csrf="{{ csrf_token() }}"
+            data-suite-bar @if (\App\Suite\SuiteLanguage::pageMayReload(request())) data-follow-language @endif data-url="{{ route('suite-bar') }}" data-dismiss-url="{{ url('/suite-bar/messages') }}" data-csrf="{{ csrf_token() }}"
             data-label-info="{{ __('app.suite_bar.info') }}" data-label-warning="{{ __('app.suite_bar.warning') }}"
             data-read-more="{{ __('app.suite_bar.read_more') }}" data-dismiss="{{ __('app.suite_bar.dismiss') }}"></section>
     @endif

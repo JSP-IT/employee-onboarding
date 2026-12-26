@@ -13,6 +13,8 @@ use App\Oidc\SessionTokens;
 use App\Oidc\Settings;
 use App\Oidc\SignOnSessions;
 use App\Oidc\UserLinker;
+use App\Suite\SuiteBar;
+use App\Suite\SuiteLanguage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -26,15 +28,17 @@ class OidcController extends Controller
     /** Session key of the ID token, kept for signing out at the provider. */
     public const SESSION_ID_TOKEN = 'oidc_id_token';
 
-    /** GET /auth/oidc/login?next=/path starts single sign-on. */
+    /** GET /auth/oidc/login?next=/path&lang=fi starts single sign-on; `lang` is the language chosen in the suite. */
     public function login(Request $request, OidcClient $oidc): BaseResponse
     {
         abort_unless(Settings::enabled(), 404);
 
-        $pending = PendingSignIn::begin(self::localPath($request->query('next')) ?? self::intendedPath($request) ?? '/');
+        $language = SuiteLanguage::checked($request->query('lang'));
+        $pending = PendingSignIn::begin(self::localPath($request->query('next')) ?? self::intendedPath($request) ?? '/', $language);
+        self::showIn($language);
 
         try {
-            $url = $oidc->authorizationUrl($pending->state, $pending->nonce, $pending->verifier);
+            $url = $oidc->authorizationUrl($pending->state, $pending->nonce, $pending->verifier, $language);
         } catch (ProviderUnavailable $e) {
             Log::warning('Single sign-on provider is not reachable.', ['error' => $e->getMessage()]);
 
@@ -57,6 +61,7 @@ class OidcController extends Controller
             || ! Cache::add('oidc.state.'.hash('sha256', $state), true, PendingSignIn::TTL_SECONDS)) {
             return $this->failure('failed', 400)->withCookie($forget);
         }
+        self::showIn($pending->language);
         $code = $request->query('code');
         if ($request->query('error') !== null || ! is_string($code) || $code === '') {
             Log::info('Single sign-on was refused by the provider.', ['error' => $request->query('error')]);
@@ -98,6 +103,11 @@ class OidcController extends Controller
         // The person's own tokens for calls to other suite apps and to the suite dashboard's bar (see SessionTokens),
         // only in the server-side session. Kept with every single sign-on, whichever of them is configured.
         SessionTokens::store($request->session(), $user, $tokens);
+        // A bar kept before this sign-in may have an older language.
+        $request->session()->forget(SuiteBar::SESSION_KEY);
+        if ($pending->language !== null) {
+            SuiteLanguage::take($request, $user, $pending->language);
+        }
         $user->forceFill(['last_login_at' => now()])->save();
 
         // The session cookie is SameSite=Strict. Browsers may leave it out of a redirect that continues the provider's
@@ -138,6 +148,14 @@ class OidcController extends Controller
         }
 
         return $value;
+    }
+
+    /** The pages of the sign-in itself, also its errors, are in the language chosen in the suite. */
+    private static function showIn(?string $language): void
+    {
+        if ($language !== null) {
+            app()->setLocale($language);
+        }
     }
 
     private function failure(string $reason, int $status): Response

@@ -45,6 +45,45 @@ updateConditionalFields();
 const SUITE_BAR_TIMEOUT = 3000;
 const SUITE_BAR_REFRESH = 5 * 60 * 1000;
 
+// Whether the person has already done something on the page: typed, chosen, or gone on to another page. A field that
+// differs from what the server sent counts too: typed before this script started, or put back by the browser.
+let pageTouched = false;
+const touchPage = () => {
+    pageTouched = true;
+};
+['input', 'change', 'submit'].forEach((type) => document.addEventListener(type, touchPage, true));
+window.addEventListener('beforeunload', touchPage);
+
+function fieldsChanged() {
+    return [...document.querySelectorAll('input:not([type="hidden"]), textarea, select')].some((field) => {
+        if (field instanceof HTMLSelectElement) {
+            const options = [...field.options];
+            return options.some((option) => option.defaultSelected) && options.some((option) => option.selected !== option.defaultSelected);
+        }
+        return field.type === 'checkbox' || field.type === 'radio' ? field.checked !== field.defaultChecked : field.value !== field.defaultValue;
+    });
+}
+
+// The language chosen in the suite (the server has already saved it for the person). A page in another language is loaded
+// again: only after the first answer, once for each page, and never when that would lose something. Otherwise the next
+// page is in the new language.
+function followLanguage(language, mayReload) {
+    if (language !== 'fi' && language !== 'en') {
+        return;
+    }
+    const key = `suite-language:${window.location.pathname}${window.location.search}`;
+    try {
+        if (language === document.documentElement.lang) {
+            window.sessionStorage.removeItem(key);
+        } else if (mayReload && !pageTouched && !fieldsChanged() && window.sessionStorage.getItem(key) === null) {
+            window.sessionStorage.setItem(key, language);
+            window.location.reload();
+        }
+    } catch {
+        // Without the storage nothing would stop a loop, so the page stays.
+    }
+}
+
 function startSuiteBar(bar) {
     const bell = document.querySelector('[data-suite-bell]');
     const badge = document.querySelector('[data-suite-bell-badge]');
@@ -53,6 +92,7 @@ function startSuiteBar(bar) {
     const live = document.querySelector('[data-suite-bell-live]');
     const dismissed = new Set();
     let shownUnread = null;
+    let mayReload = 'followLanguage' in bar.dataset;
 
     const webAddress = (value) => {
         if (typeof value !== 'string') {
@@ -166,11 +206,14 @@ function startSuiteBar(bar) {
                 headers: { Accept: 'application/json' },
                 signal: controller.signal,
             });
-            show(response.status === 200 ? await response.json() : null);
+            const data = response.status === 200 ? await response.json() : null;
+            show(data);
+            followLanguage(data?.language, mayReload);
         } catch {
             hide();
         } finally {
             window.clearTimeout(timer);
+            mayReload = false;
         }
     };
 

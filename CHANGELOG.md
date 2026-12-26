@@ -17,7 +17,7 @@ All notable changes to this project are documented in this file. The format is b
 - The safety card in the suite's example data opens in Document Expiry Tracker, and the example plan opens from there.
   This needs the next version of JSP-IT Business Suite; add the example data again after updating.
 - The suite's Today shows supervisors and administrators also the others' late and coming tasks in the onboardings they
-  follow, with the responsible person, so that it agrees with the number of overdue tasks. **Only mine** leaves them out.
+  follow, with the responsible person, so that it agrees with the number of overdue tasks. **Only my tasks** leaves them out.
 - The suite's Today shows the tasks that wait for your confirmation.
 - Signing out of JSP-IT Business Suite, or of another of its apps, also ends the session in this app. This needs the next
   version of the suite, or the back-channel logout URL in the provider's settings for the app.
@@ -25,10 +25,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
-- The link back to JSP-IT Business Suite is always first in the header, on a phone as *← Suite*.
+- The link back to JSP-IT Business Suite is always first in the header and says *← Business Suite*, the name of the suite
+  in all the texts of the app now. On a narrow screen it is on a row of its own above the app's name.
+- In Finnish, this app and the others of JSP-IT Business Suite are called by their Finnish names everywhere, as here
+  *Perehdytys*. Earlier the names were partly in English.
 
 ### Fixed
 
+- The app follows the language chosen in JSP-IT Business Suite, from the first page on, and a language changed here changes
+  in the suite and its other apps too. Before, each app stayed in its own language. This needs the next version of the
+  suite.
 - The header fits every screen from a small phone to a wide display; before, its end could be outside the screen. On a phone
   the language is chosen in the account menu.
 - An open task whose deadline has passed is shown as overdue in the suite's Today, like in this app.

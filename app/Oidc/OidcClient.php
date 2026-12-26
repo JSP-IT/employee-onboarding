@@ -25,8 +25,8 @@ final class OidcClient
     /** Seconds of clock difference allowed when checking the token times. */
     private const LEEWAY = 60;
 
-    /** The address the browser goes to for signing in. */
-    public function authorizationUrl(string $state, string $nonce, string $verifier): string
+    /** The address the browser goes to for signing in, with the language for the provider's pages if it is known. */
+    public function authorizationUrl(string $state, string $nonce, string $verifier, ?string $language = null): string
     {
         return self::withQuery($this->endpoint('authorization_endpoint'), [
             'response_type' => 'code',
@@ -37,7 +37,7 @@ final class OidcClient
             'nonce' => $nonce,
             'code_challenge' => self::codeChallenge($verifier),
             'code_challenge_method' => 'S256',
-        ]);
+        ] + ($language === null ? [] : ['ui_locales' => $language]));
     }
 
     /** PKCE S256 code challenge of a verifier. */

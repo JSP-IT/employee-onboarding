@@ -38,7 +38,7 @@ final class CompletionReport
         $settings = Setting::current();
         $progress = $plan->progress();
 
-        $this->pdf = new PdfDocument(__('report.title').' – '.$plan->employee_name);
+        $this->pdf = new PdfDocument(__('report.title').' – '.$plan->employee_name, __('app.name'));
         $this->pdf->footer(
             __('report.generated', ['time' => Format::dateTime(now()), 'name' => $generatedBy->name]),
             __('report.page', ['page' => '{page}', 'pages' => '{pages}']),
