@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use stdClass;
 
 /**
- * GET /api/suite/export: everything the organisation keeps in the application, as one document that the JSP-IT Business
+ * GET /api/suite/export: everything the organisation keeps in the application, as one document that the Business
  * Suite imports into another installation (see SuiteImport). The tables and their columns are described in SuiteData.
  *
  * Left out: the example data (rows marked `demo`), sessions, passwords, single sign-on subjects and the application's

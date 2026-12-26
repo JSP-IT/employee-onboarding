@@ -39,7 +39,7 @@ document.addEventListener('change', (event) => {
 });
 updateConditionalFields();
 
-// The suite bar of JSP-IT Business Suite: the bell with the unread notifications and the administrators' messages.
+// The suite bar of Business Suite: the bell with the unread notifications and the administrators' messages.
 // After the page has appeared it asks GET /suite-bar (3 seconds at most), then again every five minutes while the tab
 // is visible. Without an answer nothing shows: the link back to the dashboard stays as it is.
 const SUITE_BAR_TIMEOUT = 3000;

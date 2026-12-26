@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * POST /auth/oidc/backchannel-logout: the provider tells that a person has signed out somewhere else (OpenID Connect
- * Back-Channel Logout 1.0, JSP-IT Business Suite integration contract 1). The provider's server calls this, without
+ * Back-Channel Logout 1.0, Business Suite integration contract 1). The provider's server calls this, without
  * cookies; the signature of the token is the authorization.
  */
 class BackchannelLogoutController extends Controller

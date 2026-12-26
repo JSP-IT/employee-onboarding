@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One of a newcomer's expiring documents, such as a work permit or a driving licence, added to Document Expiry Tracker
- * of JSP-IT Business Suite (see App\Documents\NewcomerDocuments). That app keeps the document; this row remembers it
+ * of Business Suite (see App\Documents\NewcomerDocuments). That app keeps the document; this row remembers it
  * for the plan's page with the title, address, expiry date and status that the app told, shown as plain text.
  *
  * @property int $id

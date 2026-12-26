@@ -17,7 +17,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeOidcProvider;
 use Tests\TestCase;
 
-/** GET /api/suite/tasks/targets and POST /api/suite/tasks: tasks sent from other apps of JSP-IT Business Suite. */
+/** GET /api/suite/tasks/targets and POST /api/suite/tasks: tasks sent from other apps of Business Suite. */
 class SuiteTaskTest extends TestCase
 {
     use RefreshDatabase;

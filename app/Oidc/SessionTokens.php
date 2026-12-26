@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * The person's own access token for calls to other apps of JSP-IT Business Suite, such as booking a desk from Office
+ * The person's own access token for calls to other apps of Business Suite, such as booking a desk from Office
  * Booking, and for the suite bar's calls to the suite dashboard. Single sign-on keeps the tokens in the server-side
  * session, which is stored encrypted in the database; they never go to the browser or into logs, and signing out
  * discards them with the session.

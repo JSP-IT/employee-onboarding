@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * The suite bar of JSP-IT Business Suite (integration contract 1, "Suite bar"): the bell with the person's number of
+ * The suite bar of Business Suite (integration contract 1, "Suite bar"): the bell with the person's number of
  * unread notifications and the administrators' messages. The page's script asks GET /suite-bar of this application,
  * which asks the dashboard (GET <SUITE_INTERNAL_URL or SUITE_URL>/api/suite-bar) from the server with the person's own
  * access token; the browser never gets the token.

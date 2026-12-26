@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * The person's language, the same in every app of JSP-IT Business Suite (integration contract 1, "Language"). The
+ * The person's language, the same in every app of Business Suite (integration contract 1, "Language"). The
  * dashboard keeps the choice. This application learns it from `lang` in the address of the single sign-on and from the
  * suite bar, and tells the dashboard when the person changes the language here.
  */

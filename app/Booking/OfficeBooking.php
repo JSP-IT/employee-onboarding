@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Office Booking's booking endpoints (JSP-IT Business Suite integration contract 1), called from the server with the
+ * Office Booking's booking endpoints (Business Suite integration contract 1), called from the server with the
  * person's own access token at SUITE_BOOKING_URL: 5 seconds at most, redirects are not followed, and several days are
  * asked in parallel. The answers are not trusted: their contract, app, types and lengths are checked, and only http and
  * https addresses are kept as links.

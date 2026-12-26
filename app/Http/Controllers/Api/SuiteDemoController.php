@@ -8,7 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * /api/suite/demo: the example data of JSP-IT Business Suite (see SuiteDemo). GET tells whether it is there, for every
+ * /api/suite/demo: the example data of Business Suite (see SuiteDemo). GET tells whether it is there, for every
  * role; POST adds a fresh set (replacing an earlier one) in the language of Accept-Language with dates relative to
  * today in `tz`, and DELETE removes it, both for administrators only. PUT /api/suite/demo/links links the example
  * records to those of other apps, and every answer has the page of the plan that another app refers to (SuiteDemoLinks).

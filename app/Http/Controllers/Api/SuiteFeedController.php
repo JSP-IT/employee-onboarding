@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * GET /api/suite/feed: the person's day for the "Today" feed of the JSP-IT Business Suite dashboard (integration
+ * GET /api/suite/feed: the person's day for the "Today" feed of the Business Suite dashboard (integration
  * contract 1). Agenda: the day of the agenda endpoint with scope=all (see AgendaItems). Activity: the tasks completed during the day in the plans the person can open.
  */
 class SuiteFeedController extends SuiteController

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A desk or room booked from Office Booking of JSP-IT Business Suite for one of a newcomer's first days (see
+ * A desk or room booked from Office Booking of Business Suite for one of a newcomer's first days (see
  * App\Booking\Workspace). Office Booking keeps the booking itself; this row remembers it for the plan's page.
  *
  * @property int $id

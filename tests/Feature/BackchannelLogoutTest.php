@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\FakeOidcProvider;
 use Tests\TestCase;
 
-/** The provider's sign-out notice, OpenID Connect Back-Channel Logout (JSP-IT Business Suite integration contract 1). */
+/** The provider's sign-out notice, OpenID Connect Back-Channel Logout (Business Suite integration contract 1). */
 class BackchannelLogoutTest extends TestCase
 {
     use RefreshDatabase;

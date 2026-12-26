@@ -6,7 +6,7 @@
 ![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777bb4)
 ![Laravel 13](https://img.shields.io/badge/Laravel-13-ff2d20)
 
-> **Part of [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite)**: JSP-IT business apps as one self-hosted suite, with single sign-on, a shared dashboard and one Docker Compose setup. Employee Onboarding also works on its own, as described below.
+> **Part of [Business Suite](https://github.com/JSP-IT/jsp-business-suite)**: JSP-IT business apps as one self-hosted suite, with single sign-on, a shared dashboard and one Docker Compose setup. Employee Onboarding also works on its own, as described below.
 
 A self-hosted **employee onboarding planner** for small and medium-sized businesses. Build onboarding plans from
 reusable **templates**, give every task a **responsible person and a deadline**, follow the **progress** of each new
@@ -17,7 +17,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, email or 
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
-> **Status: v0.9.2** (links from emails open the right page). A newcomer's expiring documents, such as a hygiene passport or a work permit, followed in the suite's Document Expiry Tracker from the plan's page. See the [changelog](CHANGELOG.md).
+> **Status: v0.10.0.** One language and one sign-out with the suite, and an isolated mode for closed networks. A newcomer's expiring documents, such as a hygiene passport or a work permit, followed in the suite's Document Expiry Tracker from the plan's page. See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -28,7 +28,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, email or 
 - [Operating Modes and Deployment Options](#operating-modes-and-deployment-options)
 - [Integrations with other JSP-IT applications](#integrations-with-other-jsp-it-applications)
 - [Roles](#roles)
-- [Single sign-on and JSP-IT Business Suite](#single-sign-on-and-jsp-it-business-suite)
+- [Single sign-on and Business Suite](#single-sign-on-and-business-suite)
 - [Onboarding examples](#onboarding-examples)
 - [How deadlines are calculated](#how-deadlines-are-calculated)
 - [Privacy considerations](#privacy-considerations)
@@ -69,7 +69,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, email or 
 - **Finnish and English** user interface and PDF reports; each user chooses their language.
 - **Dark theme**: follows the device's light or dark setting. Printed pages and the PDF completion report stay light.
 - **Single sign-on** (optional) with Keycloak, Microsoft Entra ID or any other OpenID Connect provider, a summary
-  for the [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard, tasks sent from the
+  for the [Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard, tasks sent from the
   suite's other apps (for example a meeting's action items), which show where they came from, the person's
   onboarding notifications in the suite's bell, the suite's notification count and administrators' messages in the
   header, a newcomer's expiring documents followed in the suite's Document Expiry Tracker, and moving all data to
@@ -121,7 +121,7 @@ Use another host port with `HTTP_PORT=8090 docker compose up -d`. Put the applic
 terminates HTTPS when it is reachable from other machines, and set `TRUSTED_PROXIES` to the proxy's address.
 
 Ready-made images for `linux/amd64` and `linux/arm64` are published with each release as
-`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.9.2`, or `0.9` for the latest 0.9 release).
+`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.10.0`, or `0.10` for the latest 0.10 release).
 
 ### Sample data
 
@@ -152,13 +152,13 @@ run `docker compose down -v`, which **deletes all data**.
 Requirements: PHP 8.4 or 8.5 with the `intl`, `pdo_sqlite` (or `pdo_pgsql`), `mbstring` and `zlib` extensions, and
 a web server that runs PHP (Apache, nginx with PHP-FPM, Caddy).
 
-1. Download `employee-onboarding-v0.9.2.tar.gz` (or `.zip`) from the
+1. Download `employee-onboarding-v0.10.0.tar.gz` (or `.zip`) from the
    [releases](https://github.com/JSP-IT/employee-onboarding/releases) and check it against `SHA256SUMS`. The archive
    contains the PHP dependencies and the built assets.
 2. Extract it and prepare the application:
 
    ```bash
-   cd employee-onboarding-v0.9.2
+   cd employee-onboarding-v0.10.0
    cp .env.example .env            # then edit APP_URL, APP_ENV=production, APP_DEBUG=false
    php artisan key:generate
    touch database/database.sqlite
@@ -201,7 +201,7 @@ php artisan serve                  # http://localhost:8000
 
 ## Operating Modes and Deployment Options
 
-Employee Onboarding works on its own, without JSP-IT Business Suite or any other service: one server with its own
+Employee Onboarding works on its own, without Business Suite or any other service: one server with its own
 database and accounts, and a browser or a phone for everyone. That is the default.
 
 | Mode | Support | In this app |
@@ -219,7 +219,7 @@ database and accounts, and a browser or a phone for everyone. That is the defaul
 | Needs a server | Yes, one of your own. A computer in the office network is enough. |
 | Internet | Not needed by the application. Single sign-on needs its provider, which can be in your own network. |
 | Local network | From the browsers and phones to the server, and from the server to PostgreSQL if you use it |
-| Sign-in | Own accounts with passwords; [single sign-on](#single-sign-on-and-jsp-it-business-suite) next to them or instead of them |
+| Sign-in | Own accounts with passwords; [single sign-on](#single-sign-on-and-business-suite) next to them or instead of them |
 | Where the data is | In the database on your server |
 | Data this app owns | Templates, onboarding plans with their tasks, completions and confirmations, and its own users |
 | Synchronization | None. A booking or a document is sent once, and its status is read from the other app. |
@@ -285,9 +285,9 @@ Every integration is optional and needs single sign-on. Without the settings not
 | Document Expiry Tracker | [Document to keep valid](#documents-to-keep-valid), from this app; its status back | Name, category, number, the newcomer as holder, expiry date, responsible person and a link; back: the expiry date and status | `SUITE_DOCUMENTS_URL`, Document Expiry Tracker 0.8.0 or later |
 | Meeting Minutes, Contract Reminder, Document Expiry Tracker, Business Calendar, Handover Log | [Task into an onboarding](#suite-task-endpoints), to this app; its status back | Title, details, due date, responsible person and a link; back: open, done or cancelled | `SUITE_TASK_URLS` in those apps |
 | Business Calendar, Meeting Minutes | Agenda, from this app | Task deadlines, sessions and first days: title, day and a link | `SUITE_AGENDA_URLS` in those apps |
-| JSP-IT Business Suite | Dashboard, from this app | Figures, today's tasks and first days, and notifications for the bell | This app in the suite |
-| JSP-IT Business Suite | [Bell and messages](#notifications-and-messages-in-the-suite), to this app | The number of unread notifications and the administrators' messages | `SUITE_URL` |
-| JSP-IT Business Suite | Example data, [export and import](#suite-export-and-import), both ways | Removable example records; all data as one JSON file for moving to another server | The `admin` role |
+| Business Suite | Dashboard, from this app | Figures, today's tasks and first days, and notifications for the bell | This app in the suite |
+| Business Suite | [Bell and messages](#notifications-and-messages-in-the-suite), to this app | The number of unread notifications and the administrators' messages | `SUITE_URL` |
+| Business Suite | Example data, [export and import](#suite-export-and-import), both ways | Removable example records; all data as one JSON file for moving to another server | The `admin` role |
 | Any | File, from this app | A plan's completion report as PDF; a person's or a plan's data as JSON | None: works in every mode |
 
 **A desk for the first week**: the supervisor opens the newcomer's plan, asks what is free from Monday to Wednesday and
@@ -339,10 +339,10 @@ How the apps of the suite work together:
 - The last active administrator cannot be demoted, deactivated or deleted in the user administration (roles that
   come from single sign-on are applied as they are).
 
-## Single sign-on and JSP-IT Business Suite
+## Single sign-on and Business Suite
 
 Employee Onboarding can sign people in through an OpenID Connect provider such as Keycloak, Microsoft Entra ID or
-any other standard provider. In [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) this is set up
+any other standard provider. In [Business Suite](https://github.com/JSP-IT/jsp-business-suite) this is set up
 for you. What the apps then do together is in
 [Integrations with other JSP-IT applications](#integrations-with-other-jsp-it-applications); this section has the details.
 
@@ -382,7 +382,7 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   (OpenID Connect Back-Channel Logout, `POST /auth/oidc/backchannel-logout`), and the sessions that came from the same
   sign-in at the provider end here too: a page that is open leads to the sign-in at its next request. The person's other browsers and password sign-ins stay. If the app
   does not answer when the provider calls, the session ends after `SESSION_LIFETIME` minutes without use, as before.
-- **Language.** From version 0.10.0 the app is in the language the person has chosen in JSP-IT Business Suite, from the first
+- **Language.** From version 0.10.0 the app is in the language the person has chosen in Business Suite, from the first
   page on: the dashboard's links have it (`/auth/oidc/login?next=…&lang=fi`), and the
   [suite bar](#notifications-and-messages-in-the-suite) gives it to a page opened in another way. It is saved as the
   person's own language. Changing the language here
@@ -728,7 +728,7 @@ visible only to those who need it, and deletable:
   plans they supervise. See [Roles](#roles).
 - **Retention**: archived plans are deleted automatically after the retention period (24 months by default,
   **Settings → Data retention**; `0` keeps them until deleted by hand). Administrators can delete any plan at once.
-- **Moving to another installation**: the JSP-IT Business Suite's administrators can export all of the
+- **Moving to another installation**: the Business Suite's administrators can export all of the
   application's data, people's names and email addresses included, and import it into another installation (see
   [Suite export and import](#suite-export-and-import)). Keep such an export as safe as the database.
 - **Right of access**: administrators can download everything the application holds about a user (account, own
@@ -767,12 +767,12 @@ All settings are environment variables (or `.env` lines). The most important one
 | `RUN_MIGRATIONS` | `true` | Docker: run database migrations at start-up. |
 | `HTTP_PORT` | `8080` | Compose: host port of the application. |
 | `ISOLATED_MODE` | `false` | From version 0.10.0: `true` stops every outbound connection, whatever the other settings say. See [Isolated mode](#isolated-mode). |
-| `OIDC_ISSUER` | *(none)* | Single sign-on provider, for example `https://auth.example.com/realms/jsp-suite`. Turns single sign-on on; the redirect addresses are built from `APP_URL`. See [Single sign-on](#single-sign-on-and-jsp-it-business-suite). |
+| `OIDC_ISSUER` | *(none)* | Single sign-on provider, for example `https://auth.example.com/realms/jsp-suite`. Turns single sign-on on; the redirect addresses are built from `APP_URL`. See [Single sign-on](#single-sign-on-and-business-suite). |
 | `OIDC_CLIENT_ID` | `employee-onboarding` | The application's client id at the provider. |
 | `OIDC_CLIENT_SECRET` | *(none)* | The client secret (or `OIDC_CLIENT_SECRET_FILE` with the path of a file that holds it). |
 | `OIDC_PROVIDER_NAME` | *(none)* | Name on the sign-in button, for example `Business Suite`. |
 | `AUTH_LOCAL_LOGIN` | `true` | `false` turns off password sign-in, first-run setup and user and password management when single sign-on is on. |
-| `SUITE_URL` | *(none)* | Address of the JSP-IT Business Suite dashboard, linked from the header. With single sign-on it also turns on the [suite bar](#notifications-and-messages-in-the-suite). |
+| `SUITE_URL` | *(none)* | Address of the Business Suite dashboard, linked from the header. With single sign-on it also turns on the [suite bar](#notifications-and-messages-in-the-suite). |
 | `SUITE_INTERNAL_URL` | *(none)* | Address of the suite dashboard for calls from this server, for example `http://portal:8080` inside the suite's Compose network. Empty uses `SUITE_URL`. |
 | `SUITE_BOOKING_URL` | *(none)* | Internal address of the suite's Office Booking, for example `http://office-booking:8080`. With single sign-on, supervisors can book a desk or room for a newcomer's first days on the plan's page. See [Workspace for the first days](#workspace-for-the-first-days). |
 | `SUITE_DOCUMENTS_URL` | *(none)* | Internal address of the suite's Document Expiry Tracker, for example `http://documents:8080`. With single sign-on, supervisors can add a newcomer's expiring documents there from the plan's page. See [Documents to keep valid](#documents-to-keep-valid). |
@@ -816,10 +816,10 @@ app/
   Onboarding/       deadlines, plan builder, completion rules, progress, data export
   Reports/          PDF writer and completion report
   Http/Controllers/ pages and actions        Policies/ permissions
-  Oidc/             single sign-on (OpenID Connect); Http/Controllers/Api: the JSP-IT Business Suite endpoints
+  Oidc/             single sign-on (OpenID Connect); Http/Controllers/Api: the Business Suite endpoints
   Booking/ Documents/ calls to the suite's Office Booking and Document Expiry Tracker
   Demo/             example templates and the suite's removable example data
-  Transfer/         export to and import from another JSP-IT Business Suite installation
+  Transfer/         export to and import from another Business Suite installation
   Models/ Enums/ Support/ Console/Commands/
 lang/fi, lang/en    translations
 resources/views     Blade templates          resources/css, resources/js

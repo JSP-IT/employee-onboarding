@@ -5,7 +5,7 @@ namespace App\Booking;
 use Illuminate\Http\Client\Response;
 
 /**
- * Why a call to Office Booking did not give what was asked, from the answer's status and error code (JSP-IT Business
+ * Why a call to Office Booking did not give what was asked, from the answer's status and error code (Business
  * Suite integration contract 1): 401 sign in again, 403 no access there, 404 or 405 without a `not_found` error the
  * installed version does not offer it, 409 a booking rule (with its `reason`), and anything else not reachable. The
  * texts are translated here; a message from Office Booking is plain text of one line, shown escaped.

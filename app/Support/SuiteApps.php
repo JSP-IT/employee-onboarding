@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-/** The apps of JSP-IT Business Suite, by their ids, with their names in English and Finnish. */
+/** The apps of Business Suite, by their ids, with their names in English and Finnish. */
 final class SuiteApps
 {
     /** @var array<string, array{en: string, fi: string}> */

@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * GET /api/suite/notifications?since=: the person's notifications for the bell of the JSP-IT Business Suite dashboard
+ * GET /api/suite/notifications?since=: the person's notifications for the bell of the Business Suite dashboard
  * (integration contract 1), from the data the application already has:
  *
  * - `task_assigned`: a task of an active plan given to the person by name (responsible "a named user"), by someone
