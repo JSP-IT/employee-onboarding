@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeOidcProvider;
 use Tests\TestCase;
 
-/** GET /api/suite/notifications for the bell of the JSP-IT Business Suite dashboard (integration contract 1). */
+/** GET /api/suite/notifications for the bell of the Business Suite dashboard (integration contract 1). */
 class SuiteNotificationsTest extends TestCase
 {
     use RefreshDatabase;

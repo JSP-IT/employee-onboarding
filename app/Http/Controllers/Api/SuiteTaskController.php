@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * GET /api/suite/tasks/targets and POST /api/suite/tasks: other apps of JSP-IT Business Suite, such as Meeting
+ * GET /api/suite/tasks/targets and POST /api/suite/tasks: other apps of Business Suite, such as Meeting
  * Minutes, send tasks into the onboarding plans in progress that the person may add tasks to. Supervisors and
  * administrators only, as on the plan's page; employees get no targets and 403. See App\Onboarding\SuiteTasks.
  */

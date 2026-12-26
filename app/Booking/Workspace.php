@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * A desk or room for a newcomer's first days, booked from Office Booking of JSP-IT Business Suite on the plan's page.
+ * A desk or room for a newcomer's first days, booked from Office Booking of Business Suite on the plan's page.
  * Only for people who may change the plan (its supervisor and administrators) and only while the onboarding is in
  * progress; only with single sign-on and SUITE_BOOKING_URL. Every call uses the person's own access token, so Office
  * Booking applies their own rights and the bookings are theirs.

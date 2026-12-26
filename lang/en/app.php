@@ -29,7 +29,7 @@ return [
     ],
     'isolated' => [
         'badge' => 'Isolated',
-        'notice' => 'Isolated mode: this app makes no outbound connections. Single sign-on and the features of JSP-IT Business Suite are off.',
+        'notice' => 'Isolated mode: this app makes no outbound connections. Single sign-on and the features of Business Suite are off.',
         'ignored' => 'Settings that are ignored: :names.',
     ],
     'yes' => 'Yes',

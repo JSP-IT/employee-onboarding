@@ -25,7 +25,7 @@ final class PdfDocument
     /** @var list<array{string, string}> left and right footer text */
     private array $footers = [];
 
-    public function __construct(private readonly string $title)
+    public function __construct(private readonly string $title, private readonly string $producer = 'Employee Onboarding')
     {
         $this->addPage();
     }
@@ -147,8 +147,8 @@ final class PdfDocument
         $objects[2] = '<< /Type /Pages /Kids ['.implode(' ', $kids).'] /Count '.$count.' >>';
         $objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
         $objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-        $objects[5] = sprintf('<< /Title (%s) /Producer (Employee Onboarding) /CreationDate (D:%s) >>',
-            self::escape(self::encode($this->title)), gmdate('YmdHis').'Z');
+        $objects[5] = sprintf('<< /Title (%s) /Producer (%s) /CreationDate (D:%s) >>',
+            self::escape(self::encode($this->title)), self::escape(self::encode($this->producer)), gmdate('YmdHis').'Z');
         ksort($objects);
 
         $pdf = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";

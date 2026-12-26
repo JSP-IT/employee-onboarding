@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Suite\SuiteBar;
+use App\Suite\SuiteLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -12,7 +13,8 @@ use Illuminate\Http\Response;
  * The suite bar for the page's script (see App\Suite\SuiteBar), with the application's own session cookie:
  *
  * - GET /suite-bar gives the checked bar, or 204 when there is none (no SUITE_URL or single sign-on, no token, the
- *   dashboard refused, failed, was slow or answered something else, or nobody is signed in). Never a redirect.
+ *   dashboard refused, failed, was slow or answered something else, or nobody is signed in). Never a redirect. The
+ *   language in it is taken into use for the person; the script loads the page again when it is in another one.
  * - POST /suite-bar/messages/{id}/dismiss (with the CSRF token) sends a dismissal to the dashboard and answers 204,
  *   whatever the dashboard said: the banner goes away for this page at least.
  */
@@ -23,6 +25,10 @@ class SuiteBarController extends Controller
         $bar = self::signedIn($request) ? $suiteBar->current($request, app()->getLocale()) : null;
         if ($bar === null) {
             return self::none();
+        }
+        $user = $request->user();
+        if (isset($bar['language']) && $user instanceof User) {
+            SuiteLanguage::take($request, $user, $bar['language']);
         }
 
         // The texts are the dashboard's: the script shows them as text, and the JSON escapes HTML characters as well.

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Oidc\Settings;
 use App\Onboarding\PersonalData;
+use App\Suite\SuiteLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class AccountController extends Controller
         return view('account', ['user' => $request->user()]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, SuiteLanguage $suite): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -27,6 +28,9 @@ class AccountController extends Controller
         ]);
         $request->user()->update($data);
         $request->session()->put('locale', $data['locale']);
+        if ($request->user()->wasChanged('locale')) {
+            $suite->tell($request, $data['locale']);
+        }
 
         return back()->with('status', __('account.saved'));
     }

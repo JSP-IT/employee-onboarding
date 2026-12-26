@@ -357,6 +357,7 @@ class NewcomerDocumentsTest extends TestCase
 
     public function test_answers_of_the_other_app_are_checked(): void
     {
+        app()->setLocale('en');
         $this->assertNull(NewcomerDocuments::parseDocument('x'));
         $this->assertNull(NewcomerDocuments::parseDocument(['contract' => 1, 'app' => 'Document Expiry Tracker', 'document' => ['id' => '1']]));
         $this->assertNull(NewcomerDocuments::parseDocument(['contract' => 1, 'app' => 'document-expiry-tracker', 'document' => ['id' => 'a b']]));

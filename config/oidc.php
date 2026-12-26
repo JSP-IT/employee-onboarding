@@ -1,7 +1,7 @@
 <?php
 
 /*
-| Single sign-on through an OpenID Connect provider, such as the Keycloak of JSP-IT Business Suite (integration
+| Single sign-on through an OpenID Connect provider, such as the Keycloak of Business Suite (integration
 | contract 1). Single sign-on is on when OIDC_ISSUER is set. The redirect URIs are built from APP_URL:
 | APP_URL/auth/oidc/callback after sign-in and APP_URL/ after sign-out.
 */
@@ -25,14 +25,14 @@ return [
     // Set when OIDC_CLIENT_SECRET_FILE names a file that cannot be read, so that the start-up check can say so.
     'client_secret_file_missing' => $secret === '' && $secretFile !== '' && ! is_readable($secretFile) ? $secretFile : null,
 
-    // Name on the sign-in button, e.g. "JSP-IT Business Suite". Empty shows a translated "single sign-on".
+    // Name on the sign-in button, e.g. "Business Suite". Empty shows a translated "single sign-on".
     'provider_name' => trim((string) env('OIDC_PROVIDER_NAME', '')),
 
     // false: no password sign-in, first-run setup or password management; people are managed at the provider.
     // Needs OIDC_ISSUER.
     'local_login' => (bool) env('AUTH_LOCAL_LOGIN', true),
 
-    // Address of the JSP-IT Business Suite dashboard, linked from the header. Empty hides the link.
+    // Address of the Business Suite dashboard, linked from the header. Empty hides the link.
     'suite_url' => rtrim(trim((string) env('SUITE_URL', '')), '/'),
 
     // Address of the suite dashboard for calls from this server, e.g. http://portal:8080 inside the suite's Compose
@@ -40,11 +40,11 @@ return [
     // SUITE_URL.
     'suite_internal_url' => rtrim(trim((string) env('SUITE_INTERNAL_URL', '')), '/'),
 
-    // Internal address of Office Booking in JSP-IT Business Suite, e.g. http://office-booking:8080. With single sign-on
+    // Internal address of Office Booking in Business Suite, e.g. http://office-booking:8080. With single sign-on
     // it turns on booking a desk or room for a newcomer's first days on the plan's page. Empty hides it.
     'booking_url' => rtrim(trim((string) env('SUITE_BOOKING_URL', '')), '/'),
 
-    // Internal address of Document Expiry Tracker in JSP-IT Business Suite, e.g. http://documents:8080. With single
+    // Internal address of Document Expiry Tracker in Business Suite, e.g. http://documents:8080. With single
     // sign-on it turns on adding a newcomer's expiring documents (work permit, driving licence...) there from the plan's
     // page. Empty hides it.
     'documents_url' => rtrim(trim((string) env('SUITE_DOCUMENTS_URL', '')), '/'),

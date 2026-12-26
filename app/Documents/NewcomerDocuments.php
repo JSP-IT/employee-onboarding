@@ -21,7 +21,7 @@ use Throwable;
 
 /**
  * A newcomer's expiring documents, such as a hygiene passport, an occupational safety card, a work permit or a driving
- * licence, added to Document Expiry Tracker of JSP-IT Business Suite (SUITE_DOCUMENTS_URL) from the plan's page through
+ * licence, added to Document Expiry Tracker of Business Suite (SUITE_DOCUMENTS_URL) from the plan's page through
  * its document endpoints (integration contract 1): where a document can go (GET /api/suite/documents/targets), adding
  * it (POST /api/suite/documents) and how it is doing (GET /api/suite/documents?ids=).
  *
@@ -341,7 +341,7 @@ final class NewcomerDocuments
         }
         $name = self::text($json['name'] ?? null, 100);
 
-        return ['app' => $json['app'], 'name' => $name !== null && $name !== '' ? $name : SuiteApps::name($json['app']), 'targets' => $targets];
+        return ['app' => $json['app'], 'name' => SuiteApps::name($json['app'], (string) $name), 'targets' => $targets];
     }
 
     /**

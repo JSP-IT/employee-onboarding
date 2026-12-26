@@ -329,7 +329,7 @@ class SingleSignOnTest extends TestCase
             ->assertNotFound();
         $this->get(route('login'))->assertRedirect(route('oidc.login', ['next' => '/']));
         $this->withCookie(LoginController::AUTO_COOKIE, '1')->get(route('login'))->assertOk()
-            ->assertSee('JSP-IT Business Suite')->assertSee('/auth/oidc/login', false)->assertDontSee('name="password"', false)->assertDontSee(__('auth.forgot_hint'));
+            ->assertSee('Business Suite')->assertDontSee('JSP-IT Business Suite')->assertSee('/auth/oidc/login', false)->assertDontSee('name="password"', false)->assertDontSee(__('auth.forgot_hint'));
         $this->assertSame(0, User::query()->count());
 
         $user = $this->supervisor(['email' => 'user@example.com']);
@@ -409,7 +409,7 @@ class SingleSignOnTest extends TestCase
         $this->enable(localLogin: false);
 
         $this->withCookie(LoginController::AUTO_COOKIE, '1')->get(route('login'))
-            ->assertOk()->assertSee(__('sso.button_named', ['name' => 'JSP-IT Business Suite']));
+            ->assertOk()->assertSee(__('sso.button_named', ['name' => 'Business Suite']));
     }
 
     public function test_with_single_sign_on_only_the_sign_in_page_stays_after_signing_out(): void
@@ -430,7 +430,7 @@ class SingleSignOnTest extends TestCase
         $this->withCookie($cookie->getName(), (string) $cookie->getValue());
         $this->get('/')->assertRedirect(route('login'));
         $page = $this->get(route('login'))->assertOk()
-            ->assertSee(__('auth.signed_out'))->assertSee(__('sso.button_named', ['name' => 'JSP-IT Business Suite']));
+            ->assertSee(__('auth.signed_out'))->assertSee(__('sso.button_named', ['name' => 'Business Suite']));
         $this->assertTrue($page->getCookie(LoginController::SIGNED_OUT_COOKIE, false)?->isCleared());
     }
 

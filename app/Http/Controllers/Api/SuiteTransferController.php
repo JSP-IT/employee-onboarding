@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use JsonException;
 
 /**
- * /api/suite/export and /api/suite/import: moving the organisation's data from one JSP-IT Business Suite installation
+ * /api/suite/export and /api/suite/import: moving the organisation's data from one Business Suite installation
  * to another (integration contract 1). GET /api/suite/export gives everything as one document (see SuiteExport); GET
  * /api/suite/import tells whether the application can take an import, and POST /api/suite/import takes a document into
  * an application without content of its own (see SuiteImport). Administrators only, with the same bearer tokens and

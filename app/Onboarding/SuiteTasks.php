@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 /**
- * Tasks that other apps of JSP-IT Business Suite send into onboarding plans (POST /api/suite/tasks), for example the
+ * Tasks that other apps of Business Suite send into onboarding plans (POST /api/suite/tasks), for example the
  * action items of a meeting. A task goes into a plan exactly as if the person had added it on the plan's page: into
  * the plan's current stage, as an ordinary task without a confirmation, with a deadline and a responsible person.
  */

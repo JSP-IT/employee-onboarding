@@ -383,7 +383,7 @@ class WorkspaceBookingTest extends TestCase
         $this->book($plan, '3', ['2027-01-06'], 'room')->assertRedirect();
         $room = $this->office->sent('POST', '/api/suite/bookings')[3];
         $this->assertSame(['Huone: Nora Newcomer', 'Perehdytys: Nora Newcomer', ['fi']], [$room['title'], $room['source']['title'], $this->headerOf($room, 'Accept-Language')]);
-        $this->get(route('plans.show', $plan))->assertSeeTextInOrder(['Varattu Office Bookingista:', '6.1.2027: Meeting room Aalto']);
+        $this->get(route('plans.show', $plan))->assertSeeTextInOrder(['Varattu Tilavarauksesta:', '6.1.2027: Meeting room Aalto']);
 
         // The plan's data for the right of access names them.
         $this->actingAs($this->admin())->get(route('plans.data', $plan))->assertOk()->assertJsonPath('plan.workspace_bookings.0.resource', 'Desk 1');

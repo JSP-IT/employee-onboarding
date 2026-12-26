@@ -153,11 +153,12 @@
 
     /* The suite bar: the bell in the header and the administrators' messages under it (resources/js/app.js). */
     .suite-bell {
-        @apply relative inline-flex items-center gap-1 px-2;
+        @apply relative inline-flex items-center gap-1 px-2 max-md:pr-4;
     }
 
+    /* On a narrow screen the number is on the corner of the bell, so that the app's name has room. */
     .suite-bell-badge {
-        @apply min-w-5 rounded-full bg-amber-400 px-1.5 text-center text-xs leading-5 font-semibold text-slate-950;
+        @apply min-w-5 rounded-full bg-amber-400 px-1.5 text-center text-xs leading-5 font-semibold text-slate-950 max-md:absolute max-md:top-0 max-md:right-0 max-md:min-w-4 max-md:px-1 max-md:text-[0.625rem] max-md:leading-4;
     }
 
     .suite-banner {

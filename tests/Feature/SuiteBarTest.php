@@ -116,10 +116,8 @@ class SuiteBarTest extends TestCase
         $shown = $header($user);
         $this->assertSame(1, preg_match('#<a\b[^>]*>.*?</a>#s', $shown, $first));
         $this->assertStringContainsString('href="'.FakeOidcProvider::SUITE_URL.'/"', $first[0]);
-        // Both the long and the short text are a part of the name.
-        $this->assertStringContainsString('aria-label="JSP-IT Business Suite"', $first[0]);
-        $this->assertStringContainsString('>JSP-IT Business Suite</span>', $first[0]);
-        $this->assertStringContainsString('>Suite</span>', $first[0]);
+        // Always the full name, at every width.
+        $this->assertSame('← Business Suite', trim(strip_tags($first[0])));
         $this->assertStringNotContainsString(__('app.name'), (string) strstr($shown, $first[0], true));
         $this->assertSame(1, substr_count($shown, 'href="'.FakeOidcProvider::SUITE_URL.'/"'), 'Not again in a menu.');
 
@@ -146,7 +144,7 @@ class SuiteBarTest extends TestCase
 
         $page = $this->signedIn($person)->get(route('dashboard'))->assertOk();
 
-        $page->assertSee('href="'.FakeOidcProvider::SUITE_URL.'/notifications" class="nav-link suite-bell" data-suite-bell hidden', false)
+        $page->assertSee('href="'.FakeOidcProvider::SUITE_URL.'/notifications" class="nav-link suite-bell max-md:order-1" data-suite-bell hidden', false)
             ->assertSee('<span class="sr-only">Ilmoitukset</span>', false)
             ->assertSee('aria-live="polite" data-suite-bell-live', false)
             ->assertSee('/suite-bar" data-dismiss-url="', false)

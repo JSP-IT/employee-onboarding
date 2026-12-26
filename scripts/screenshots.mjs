@@ -40,8 +40,8 @@ async function session(base, language, email, device = desktop) {
   await page.fill('#f-email', email);
   await page.fill('#f-password', 'demo-password');
   await Promise.all([page.waitForURL((u) => !u.pathname.startsWith('/login')), page.click('form[action$="/login"] button[type=submit]')]);
-  // The signed-in user's language decides the page language.
-  await Promise.all([page.waitForLoadState('load'), page.locator(`form[action$="/locale/${language}"] button`).first().click()]);
+  // The signed-in user's language decides the page language. On a phone the switch is inside the account menu.
+  await Promise.all([page.waitForNavigation(), page.locator(`form[action$="/locale/${language}"] button`).first().evaluate((b) => b.click())]);
   return { context, page, base };
 }
 

@@ -42,7 +42,7 @@ return [
         'submit' => 'Lisää asiakirja',
     ],
     'errors' => [
-        'sign_in' => 'Kirjautumisesi Document Expiry Trackeriin on vanhentunut. Kirjaudu uudelleen kertakirjautumisella.',
+        'sign_in' => 'Kirjautumisesi Asiakirjaseurantaan on vanhentunut. Kirjaudu uudelleen kertakirjautumisella.',
         'forbidden' => 'Sinulla ei ole oikeutta lisätä asiakirjoja sovellukseen :app.',
         'not_found' => 'Valittua luokkaa ei ole enää sovelluksessa :app. Valitse toinen.',
         'unsupported' => 'Asennettu sovelluksen :app versio ei ota vastaan asiakirjoja muista sovelluksista.',

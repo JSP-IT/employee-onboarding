@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
- * @property bool $demo Added by the example data of JSP-IT Business Suite (see App\Demo\SuiteDemo).
+ * @property bool $demo Added by the example data of Business Suite (see App\Demo\SuiteDemo).
  * @property int $plan_id
  * @property int $plan_stage_id
  * @property string $title
@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $completion_note
  * @property CarbonImmutable|null $confirmed_at
  * @property int|null $confirmed_by_id
- * @property string|null $source_app The JSP-IT Business Suite app the task was sent from (POST /api/suite/tasks).
+ * @property string|null $source_app The Business Suite app the task was sent from (POST /api/suite/tasks).
  * @property string|null $source_title The title of the item in that app, e.g. a meeting.
  * @property string|null $source_url The address of the item in that app (http or https).
  * @property string|null $idempotency_key The caller's Idempotency-Key, unique per person.

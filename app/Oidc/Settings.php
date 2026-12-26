@@ -36,7 +36,8 @@ final class Settings
     {
         $name = (string) config('oidc.provider_name');
 
-        return $name === '' ? null : $name;
+        // The suite's own settings have had the product's name, but the suite is called Business Suite in the texts.
+        return $name === '' ? null : ($name === 'JSP-IT Business Suite' ? 'Business Suite' : $name);
     }
 
     /** Password sign-in is available. It is always available without single sign-on. */

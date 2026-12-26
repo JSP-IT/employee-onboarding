@@ -1,7 +1,7 @@
 # Instructions for developers and AI agents
 
 Employee Onboarding makes onboarding plans from templates and follows their tasks and confirmations: Laravel 13 (PHP 8.4+)
-with Blade and Tailwind CSS, on SQLite or PostgreSQL. It is one of the JSP-IT Business Suite apps.
+with Blade and Tailwind CSS, on SQLite or PostgreSQL. It is one of the Business Suite apps.
 
 ## Build and test
 
