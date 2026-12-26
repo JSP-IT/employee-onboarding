@@ -2,7 +2,12 @@
 
 namespace App\Oidc;
 
-/** The single sign-on settings (config/oidc.php) and the addresses built from APP_URL. */
+use App\Support\IsolatedMode;
+
+/**
+ * The single sign-on and suite settings (config/oidc.php) and the addresses built from APP_URL. In isolated mode every
+ * setting that would connect out reads as empty, so all that depends on them is off.
+ */
 final class Settings
 {
     /** Single sign-on is on when an issuer is configured. */
@@ -13,7 +18,7 @@ final class Settings
 
     public static function issuer(): string
     {
-        return (string) config('oidc.issuer');
+        return self::outbound('oidc.issuer');
     }
 
     public static function clientId(): string
@@ -43,13 +48,13 @@ final class Settings
     /** Address of the JSP-IT Business Suite dashboard, or an empty string. */
     public static function suiteUrl(): string
     {
-        return (string) config('oidc.suite_url');
+        return self::outbound('oidc.suite_url');
     }
 
     /** Address of the suite dashboard for calls from this server: SUITE_INTERNAL_URL, or SUITE_URL. */
     public static function suiteInternalUrl(): string
     {
-        $internal = (string) config('oidc.suite_internal_url');
+        $internal = self::outbound('oidc.suite_internal_url');
 
         return $internal !== '' ? $internal : self::suiteUrl();
     }
@@ -63,7 +68,7 @@ final class Settings
     /** Internal address of Office Booking (SUITE_BOOKING_URL) without a trailing slash, or an empty string. */
     public static function bookingUrl(): string
     {
-        return (string) config('oidc.booking_url');
+        return self::outbound('oidc.booking_url');
     }
 
     /** Booking from Office Booking is on: single sign-on (for the person's own token) and Office Booking's address. */
@@ -75,7 +80,7 @@ final class Settings
     /** Internal address of Document Expiry Tracker (SUITE_DOCUMENTS_URL) without a trailing slash, or an empty string. */
     public static function documentsUrl(): string
     {
-        return (string) config('oidc.documents_url');
+        return self::outbound('oidc.documents_url');
     }
 
     /** Adding documents to Document Expiry Tracker is on: single sign-on (for the person's own token) and its address. */
@@ -118,10 +123,13 @@ final class Settings
      */
     public static function problems(): array
     {
+        if (IsolatedMode::parse(config('isolated.mode')) === null) {
+            return ['ISOLATED_MODE must be true or false.'];
+        }
         $problems = [];
         $issuer = self::issuer();
         if ($issuer === '') {
-            if (! (bool) config('oidc.local_login')) {
+            if (! IsolatedMode::on() && ! (bool) config('oidc.local_login')) {
                 $problems[] = 'AUTH_LOCAL_LOGIN=false needs single sign-on: set OIDC_ISSUER.';
             }
         } else {
@@ -143,7 +151,7 @@ final class Settings
         if (self::suiteUrl() !== '' && ! self::isHttpUrl(self::suiteUrl())) {
             $problems[] = 'SUITE_URL must start with https:// or http://.';
         }
-        $internal = (string) config('oidc.suite_internal_url');
+        $internal = self::outbound('oidc.suite_internal_url');
         if ($internal !== '' && ! self::isHttpUrl($internal)) {
             $problems[] = 'SUITE_INTERNAL_URL must start with https:// or http://.';
         }
@@ -157,6 +165,12 @@ final class Settings
         }
 
         return $problems;
+    }
+
+    /** A setting that leads to an outbound connection: empty in isolated mode. */
+    private static function outbound(string $key): string
+    {
+        return IsolatedMode::on() ? '' : (string) config($key);
     }
 
     private static function isHttpUrl(string $url): bool

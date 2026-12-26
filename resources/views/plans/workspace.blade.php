@@ -13,7 +13,7 @@
 <section id="workspace" class="card card-body space-y-5" aria-labelledby="workspace-heading">
     <div>
         <h2 id="workspace-heading">{{ __('workspace.title') }}</h2>
-        <p class="mt-1 text-sm text-slate-600">{{ __('workspace.intro') }}</p>
+        <p class="mt-1 text-sm text-slate-600">{{ $workspace['off'] ? __('workspace.isolated') : __('workspace.intro') }}</p>
     </div>
 
     {{-- What happened when booking or cancelling: the page comes back here and moves the focus to it. --}}
@@ -108,7 +108,7 @@
                             @if ($booking->url)
                                 <a href="{{ $booking->url }}" target="_blank" rel="noopener noreferrer" class="text-sm">{{ __('workspace.open') }} <span aria-hidden="true">↗</span><span class="sr-only"> ({{ __('workspace.new_tab') }})</span></a>
                             @endif
-                            @if ($booking->isActive())
+                            @if ($booking->isActive() && ! $workspace['off'])
                                 <form method="POST" action="{{ route('plan-bookings.destroy', $booking) }}" data-confirm="{{ __('workspace.cancel_confirm') }}">
                                     @csrf
                                     @method('DELETE')
@@ -122,7 +122,9 @@
         </div>
     @endif
 
-    @if (! $workspace['signedIn'])
+    @if ($workspace['off'])
+        {{-- Isolated mode: nothing can be booked or cancelled. --}}
+    @elseif (! $workspace['signedIn'])
         <p class="alert alert-warning">{{ __('workspace.sign_in_needed') }} <a href="{{ $workspace['signInUrl'] }}">{{ __('workspace.sign_in') }}</a></p>
     @else
         <form method="GET" action="{{ route('plans.show', $plan) }}#workspace-results" class="space-y-4" novalidate>

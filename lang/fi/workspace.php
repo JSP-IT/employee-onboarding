@@ -3,6 +3,7 @@
 return [
     'title' => 'Työpiste ensimmäisiksi päiviksi',
     'intro' => 'Varaa uudelle työntekijälle työpiste tai huone ensimmäisiksi työpäiviksi Office Bookingista. Varaukset tehdään Office Bookingissa omilla oikeuksillasi, ja ne ovat siellä sinun varauksiasi.',
+    'isolated' => 'Eristetty tila on päällä: täällä ei voi varata eikä perua mitään, ja varaukset näkyvät sellaisina kuin ne viimeksi tiedettiin.',
     'sign_in_needed' => 'Kirjaudu uudelleen kertakirjautumisella, niin voit varata Office Bookingista.',
     'sign_in' => 'Kirjaudu uudelleen',
     'form' => [

@@ -1,6 +1,14 @@
 @use('App\Support\Format')
 <x-app-layout :title="__('app.nav.settings')">
     <x-page-header :title="__('admin.settings.title')" />
+    @if (\App\Support\IsolatedMode::on())
+        <div class="alert-info alert mb-6" role="note" data-isolated-notice>
+            <p>{{ __('app.isolated.notice') }}</p>
+            @if (\App\Support\IsolatedMode::ignored() !== [])
+                <p class="mt-1">{{ __('app.isolated.ignored', ['names' => implode(', ', \App\Support\IsolatedMode::ignored())]) }}</p>
+            @endif
+        </div>
+    @endif
     <form method="POST" action="{{ route('settings.update') }}" class="grid gap-6 lg:grid-cols-2" novalidate>
         @csrf
         @method('PUT')

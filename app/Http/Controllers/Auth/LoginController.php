@@ -32,7 +32,7 @@ class LoginController extends Controller
     public function show(Request $request): View|RedirectResponse|Response
     {
         // Without password sign-in there is no first-run setup: the first person with the admin role administers.
-        if (Settings::localLogin() && User::query()->doesntExist()) {
+        if (SetupController::state() === SetupController::FIRST) {
             return redirect()->route('setup');
         }
 

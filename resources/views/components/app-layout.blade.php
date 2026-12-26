@@ -47,6 +47,11 @@
                 <x-logo class="h-7 w-7" />
                 <span>{{ __('app.name') }}</span>
             </a>
+            @can('admin')
+                @if (\App\Support\IsolatedMode::on())
+                    <span class="badge bg-white/15 text-white ring-white/50" title="{{ __('app.isolated.notice') }}" data-isolated-badge>{{ __('app.isolated.badge') }}</span>
+                @endif
+            @endcan
             <nav class="hidden flex-1 items-center gap-1 lg:flex" aria-label="{{ __('app.nav.main') }}">
                 @foreach ($nav as [$route, $pattern, $label])
                     <a href="{{ route($route) }}" class="nav-link" @if (request()->routeIs($pattern)) aria-current="page" @endif>{{ $label }}</a>

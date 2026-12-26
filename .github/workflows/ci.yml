@@ -152,6 +152,19 @@ jobs:
             echo "::error::AUTH_LOCAL_LOGIN=false without OIDC_ISSUER was accepted"
             exit 1
           fi
+      - name: Isolated mode starts, names the settings it ignores and refuses a typing error
+        run: |
+          docker run --rm -e ISOLATED_MODE=true -e AUTH_LOCAL_LOGIN=false -e OIDC_ISSUER=https://auth.example.com/realms/x employee-onboarding:ci true > isolated.log 2>&1
+          cat isolated.log
+          grep -q 'no outbound connections.*AUTH_LOCAL_LOGIN.*OIDC_ISSUER' isolated.log
+          if grep -q 'auth.example.com' isolated.log; then
+            echo "::error::The log has the value of an ignored setting"
+            exit 1
+          fi
+          if docker run --rm -e ISOLATED_MODE=ture employee-onboarding:ci true; then
+            echo "::error::An invalid ISOLATED_MODE was accepted"
+            exit 1
+          fi
       # The PHP extensions are compiled in the image, so the arm64 image is built with QEMU emulation.
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         with:

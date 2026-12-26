@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Oidc\SessionTokens;
 use App\Oidc\Settings;
 use App\Onboarding\WorkingDays;
+use App\Support\IsolatedMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -82,6 +83,7 @@ final class Workspace
         }
 
         return [
+            'off' => false,
             'bookings' => $plan->bookings()->get(),
             'form' => $form,
             'errors' => $errors,
@@ -90,6 +92,19 @@ final class Workspace
             'signInUrl' => route('oidc.login', ['next' => $request->getRequestUri()]),
             'today' => CarbonImmutable::today()->toDateString(),
         ];
+    }
+
+    /**
+     * What the plan's page shows in isolated mode: the bookings made earlier, with their links and as they were last
+     * known, and no form. Null when there are none.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function kept(User $user, Plan $plan): ?array
+    {
+        $bookings = IsolatedMode::on() && Gate::forUser($user)->allows('update', $plan) ? $plan->bookings()->get() : null;
+
+        return $bookings === null || $bookings->isEmpty() ? null : ['off' => true, 'bookings' => $bookings, 'errors' => [], 'search' => null];
     }
 
     /**

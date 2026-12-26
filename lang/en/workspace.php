@@ -3,6 +3,7 @@
 return [
     'title' => 'Workspace for the first days',
     'intro' => 'Book a desk or a room from Office Booking for the newcomer\'s first working days. The bookings are made with your own rights in Office Booking and are yours there.',
+    'isolated' => 'Isolated mode is on: nothing can be booked or cancelled here, and the bookings are shown as they were last known.',
     'sign_in_needed' => 'To book from Office Booking, sign in again with single sign-on.',
     'sign_in' => 'Sign in again',
     'form' => [

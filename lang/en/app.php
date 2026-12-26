@@ -27,6 +27,11 @@ return [
         'in' => 'in :count day|in :count days',
         'ago' => ':count day ago|:count days ago',
     ],
+    'isolated' => [
+        'badge' => 'Isolated',
+        'notice' => 'Isolated mode: this app makes no outbound connections. Single sign-on and the features of JSP-IT Business Suite are off.',
+        'ignored' => 'Settings that are ignored: :names.',
+    ],
     'yes' => 'Yes',
     'no' => 'No',
     'save' => 'Save',
