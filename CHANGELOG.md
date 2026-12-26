@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Changed
+
+- The example data that JSP-IT Business Suite adds is now that of the example company the suite's apps share: the
+  newcomers, the person who sets up their accounts and the meeting rooms are the same as in the other apps.
+
 ### Fixed
 
 - With single sign-on, a link to a page in an email or in another app opens that page also when you have to sign in
