@@ -36,6 +36,12 @@ class LoginController extends Controller
             return redirect()->route('setup');
         }
 
+        // The page the person was opening, when it came in the address (see OidcController::signInUrl()). Kept in the
+        // session from here on, like the page of a person whose session cookie came along.
+        if (($next = OidcController::localPath($request->query('next'))) !== null) {
+            $request->session()->put('url.intended', url($next));
+        }
+
         if ($request->cookie(self::SIGNED_OUT_COOKIE) !== null) {
             $request->session()->now('status', __('auth.signed_out'));
 

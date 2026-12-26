@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\OidcController;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
@@ -21,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // The language is set before route model binding, so that a 404 for a missing record is shown in the user's language.
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetLocale::class);
         $middleware->alias(['active' => EnsureUserIsActive::class]);
-        $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->redirectGuestsTo(OidcController::signInUrl(...));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
         // The suite import reads the export document as it is: spaces and empty strings are data there, and a large
         // body is not decoded twice.

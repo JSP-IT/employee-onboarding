@@ -103,6 +103,18 @@ class OidcController extends Controller
         return response()->view('auth.oidc-continue', ['next' => $pending->next])->withCookie($forget);
     }
 
+    /**
+     * The sign-in page for a person who has to sign in to open the requested page. With single sign-on the page also
+     * goes along in the address: the session cookie is SameSite=Strict, so after a link in an email or in another app
+     * the browser leaves it out of the redirect, and the page kept in the session would be lost.
+     */
+    public static function signInUrl(Request $request): string
+    {
+        $path = Settings::enabled() && $request->isMethod('GET') ? self::localPath($request->getRequestUri()) : null;
+
+        return route('login', $path === null || $path === '/' ? [] : ['next' => $path]);
+    }
+
     /** The local path of the page the person tried to open before they were sent to the sign-in page, or null. */
     public static function intendedPath(Request $request): ?string
     {

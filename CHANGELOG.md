@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- With single sign-on, a link to a page in an email or in another app opens that page also when you have to sign in
+  first. The link used to open the front page, because the browser leaves the session cookie out of such a visit.
+- Two people who sign in or save at the same moment no longer get an error page on SQLite (*database is locked*): the
+  other one waits for its turn.
+
 ## [0.9.1] - 2026-12-25
 
 ### Security
