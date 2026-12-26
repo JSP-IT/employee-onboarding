@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Auth\BackchannelLogoutController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OidcController;
 use App\Http\Controllers\Auth\SetupController;
@@ -28,6 +29,8 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::get('/auth/oidc/login', [OidcController::class, 'login'])->name('oidc.login');
     Route::get('/auth/oidc/callback', [OidcController::class, 'callback'])->name('oidc.callback');
 });
+// The provider's server calls this: no session, cookies or CSRF token, and no limit by address, which is the same for everybody.
+Route::post('/auth/oidc/backchannel-logout', BackchannelLogoutController::class)->name('oidc.backchannel-logout')->withoutMiddleware('web');
 
 // The suite bar for the page's script (see App\Suite\SuiteBar). Signed out, both answer 204 instead of a redirect.
 Route::get('/suite-bar', [SuiteBarController::class, 'show'])->name('suite-bar');

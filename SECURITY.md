@@ -72,6 +72,9 @@ denial of service through a single request.
   `SESSION_SECURE_COOKIE=true`), expiring after `SESSION_LIFETIME` minutes of inactivity. The session is
   regenerated at sign-in. Deactivating or deleting a user ends their sessions; changing a password signs the user
   out on their other devices.
+- **Sign-out at the provider:** `POST /auth/oidc/backchannel-logout` ends sessions that came from single sign-on. Only
+  the provider's signed logout token for the application's client is accepted, never an ID token or an access token. It
+  can end sessions but not read or start any, and password sessions are never touched.
 - **Authorization:** roles (employee, supervisor, administrator) are checked on the server with policies and gates
   for every page and action. Employees see only their own plan and the tasks assigned to them; supervisors see
   only the plans they supervise. Only the employee confirms their own tasks. Archived plans are read-only. There is

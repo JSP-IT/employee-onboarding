@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Oidc\OidcClient;
 use App\Oidc\Settings;
+use App\Oidc\SignOnSessions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -32,7 +33,7 @@ class LoginController extends Controller
     public function show(Request $request): View|RedirectResponse|Response
     {
         // Without password sign-in there is no first-run setup: the first person with the admin role administers.
-        if (Settings::localLogin() && User::query()->doesntExist()) {
+        if (SetupController::state() === SetupController::FIRST) {
             return redirect()->route('setup');
         }
 
@@ -102,6 +103,7 @@ class LoginController extends Controller
     {
         $locale = app()->getLocale();
         $idToken = $request->session()->get(OidcController::SESSION_ID_TOKEN);
+        SignOnSessions::forget($request->session());
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

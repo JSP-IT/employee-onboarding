@@ -141,18 +141,33 @@ abstract class SuiteController extends Controller
     }
 
     /**
+     * The items of the rows in the order of their sort keys (the time first), at most $max. When there are more, the
+     * person's own items are kept before the others'.
+     *
+     * @param  list<array{sort: array<int, int|string>, item: array<string, mixed>}>  $rows
+     * @return list<array<string, mixed>>
+     */
+    protected static function sorted(array $rows, int $max): array
+    {
+        $order = fn (array $a, array $b) => $a['sort'] <=> $b['sort'];
+        usort($rows, $order);
+        if (count($rows) > $max) {
+            usort($rows, fn (array $a, array $b) => $b['item']['mine'] <=> $a['item']['mine']);
+            $rows = array_slice($rows, 0, $max);
+            usort($rows, $order);
+        }
+
+        return array_map(fn (array $row) => $row['item'], $rows);
+    }
+
+    /**
      * The feed answer: the items in the order of their sort keys (the time first), at most MAX_FEED_ITEMS.
      *
      * @param  list<array{sort: array<int, int|string>, item: array<string, mixed>}>  $rows
      */
     protected function feed(CarbonImmutable $day, array $rows): JsonResponse
     {
-        usort($rows, fn (array $a, array $b) => $a['sort'] <=> $b['sort']);
-
-        return $this->answer([
-            'date' => $day->toDateString(),
-            'items' => array_map(fn (array $row) => $row['item'], array_slice($rows, 0, self::MAX_FEED_ITEMS)),
-        ]);
+        return $this->answer(['date' => $day->toDateString(), 'items' => self::sorted($rows, self::MAX_FEED_ITEMS)]);
     }
 
     /**
@@ -160,7 +175,7 @@ abstract class SuiteController extends Controller
      *
      * @return array<string, mixed>
      */
-    protected function feedItem(string $id, string $kind, CarbonImmutable $time, bool $allDay, string $title, ?string $detail, string $tone, string $path, ?CarbonImmutable $end = null): array
+    protected function feedItem(string $id, string $kind, CarbonImmutable $time, bool $allDay, string $title, ?string $detail, string $tone, string $path, bool $mine, ?CarbonImmutable $end = null): array
     {
         $item = ['id' => $id, 'kind' => $kind, 'time' => $time->toRfc3339String()];
         if ($end !== null) {
@@ -171,7 +186,7 @@ abstract class SuiteController extends Controller
             $item['detail'] = self::clip($detail, 200);
         }
 
-        return $item + ['tone' => $tone, 'url' => Settings::baseUrl().$path];
+        return $item + ['tone' => $tone, 'url' => Settings::baseUrl().$path, 'mine' => $mine];
     }
 
     /** Plain text on one line, at most $max characters. */

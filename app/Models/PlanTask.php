@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\DateOnly;
+use App\Enums\PlanStatus;
 use App\Enums\Responsible;
 use App\Enums\TaskKind;
 use App\Enums\TaskStatus;
@@ -138,12 +139,12 @@ class PlanTask extends Model
     }
 
     /** The name shown as the task owner. */
-    public function responsibleName(): string
+    public function responsibleName(?string $locale = null): string
     {
         return match ($this->responsible) {
             Responsible::Employee => $this->plan->employee_name,
-            Responsible::Supervisor => $this->plan->supervisor->name ?? __('plans.no_supervisor'),
-            Responsible::User => $this->responsibleUser->name ?? __('plans.removed_user'),
+            Responsible::Supervisor => $this->plan->supervisor->name ?? __('plans.no_supervisor', [], $locale),
+            Responsible::User => $this->responsibleUser->name ?? __('plans.removed_user', [], $locale),
         };
     }
 
@@ -177,5 +178,32 @@ class PlanTask extends Model
                     ->orWhere(fn (Builder $supervisor) => $supervisor->where('responsible', Responsible::Supervisor->value)
                         ->whereHas('plan', fn (Builder $plan) => $plan->where('supervisor_id', $user->id)));
             });
+    }
+
+    /**
+     * The tasks of the active plans on the supervisor dashboard of the user, whoever is responsible for them. None for an
+     * employee, who has no such dashboard.
+     *
+     * @param  Builder<PlanTask>  $query
+     */
+    public function scopeFollowedBy(Builder $query, User $user): void
+    {
+        $query->whereHas('plan', fn (Builder $plan) => $plan->visibleTo($user)->where('status', PlanStatus::Active->value))
+            ->when(! $user->canSupervise(), fn (Builder $q) => $q->whereRaw('1 = 0'));
+    }
+
+    /**
+     * Done tasks that wait for the user's confirmation, as PlanTaskPolicy::confirm() allows it: the employee's own, and for
+     * an employee without an account the plan's supervisor's. An administrator may record any of the latter, but only the
+     * supervisor is waited for.
+     *
+     * @param  Builder<PlanTask>  $query
+     */
+    public function scopeToBeConfirmedBy(Builder $query, User $user): void
+    {
+        $query->whereNotNull('completed_at')->where('requires_confirmation', true)->whereNull('confirmed_at')
+            ->whereHas('plan', fn (Builder $plan) => $plan->where('status', '!=', PlanStatus::Archived->value)
+                ->where(fn (Builder $q) => $q->where('employee_user_id', $user->id)
+                    ->when($user->canSupervise(), fn (Builder $q) => $q->orWhere(fn (Builder $q) => $q->whereNull('employee_user_id')->where('supervisor_id', $user->id)))));
     }
 }

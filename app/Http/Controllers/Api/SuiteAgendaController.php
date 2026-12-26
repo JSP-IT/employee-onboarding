@@ -9,7 +9,8 @@ use Illuminate\Http\Request;
 /**
  * GET /api/suite/agenda?from=YYYY-MM-DD&to=YYYY-MM-DD&tz=<IANA zone>: the agenda items of the feed for every day from
  * `from` to `to` (at most 92 days), for the calendars of JSP-IT Business Suite. The items and their ids are the same as in
- * the feed of each day (see AgendaItems), so a client can merge the two.
+ * the feed of each day (see AgendaItems), so a client can merge the two. Without `scope=all` the others' tasks and the
+ * confirmations are left out, as in a personal calendar.
  */
 class SuiteAgendaController extends SuiteController
 {
@@ -46,13 +47,16 @@ class SuiteAgendaController extends SuiteController
             return $this->error(400, 'range longer than '.self::MAX_DAYS.' days');
         }
 
-        $rows = $this->agenda($user, $from, $to, $this->locale($request));
-        usort($rows, fn (array $a, array $b) => [$a['sort'][0], $a['item']['id']] <=> [$b['sort'][0], $b['item']['id']]);
+        // Sorted by time, then by id.
+        $rows = array_map(
+            fn (array $row) => ['sort' => [$row['sort'][0], $row['item']['id']], 'item' => $row['item']],
+            $this->agenda($user, $from, $to, $this->locale($request), $request->query('scope') === 'all'),
+        );
 
         return $this->answer([
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
-            'items' => array_map(fn (array $row) => $row['item'], array_slice($rows, 0, self::MAX_ITEMS)),
+            'items' => self::sorted($rows, self::MAX_ITEMS),
         ]);
     }
 }

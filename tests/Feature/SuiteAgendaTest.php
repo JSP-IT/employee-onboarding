@@ -130,8 +130,9 @@ class SuiteAgendaTest extends TestCase
                 'allDay' => true,
                 'title' => 'Task due: Prepare the workstation',
                 'detail' => 'Onboarding: Nora Newcomer',
-                'tone' => 'warning',
+                'tone' => 'danger',
                 'url' => $url,
+                'mine' => true,
             ],
             [
                 'id' => 'plan:'.$plan->id.':start',
@@ -142,6 +143,7 @@ class SuiteAgendaTest extends TestCase
                 'detail' => 'Designer · Web',
                 'tone' => 'neutral',
                 'url' => $url,
+                'mine' => true,
             ],
             [
                 'id' => 'task:'.$tour->id,
@@ -151,8 +153,9 @@ class SuiteAgendaTest extends TestCase
                 'allDay' => false,
                 'title' => 'Orientation session: Tour of the premises',
                 'detail' => 'Lobby · Onboarding: Nora Newcomer',
-                'tone' => 'warning',
+                'tone' => 'danger',
                 'url' => $url,
+                'mine' => true,
             ],
         ], $response->json('items'));
 
@@ -185,7 +188,7 @@ class SuiteAgendaTest extends TestCase
 
         foreach ([$supervisor, $employee] as $user) {
             $token = $this->tokenFor($user);
-            $items = $this->agenda($token, ['from' => '2026-12-01', 'to' => '2026-12-14', 'tz' => 'Europe/Helsinki'], 'fi')->assertOk()->json('items');
+            $items = $this->agenda($token, ['from' => '2026-12-01', 'to' => '2026-12-14', 'tz' => 'Europe/Helsinki', 'scope' => 'all'], 'fi')->assertOk()->json('items');
             $ids = array_column($items, 'id');
             $this->assertSame(array_unique($ids), $ids, 'The ids are unique.');
             $this->assertNotEmpty($items);

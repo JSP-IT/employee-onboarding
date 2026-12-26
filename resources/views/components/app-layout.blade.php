@@ -30,9 +30,10 @@
         ];
     @endphp
     <header class="bg-header text-white">
-        <div class="container-page flex h-16 items-center gap-4">
+        <div class="container-page flex min-h-16 flex-wrap items-center gap-x-2 py-2 sm:flex-nowrap sm:gap-x-4 xl:gap-x-3">
             @if (\App\Oidc\Settings::suiteUrl() !== '')
-                <a href="{{ \App\Oidc\Settings::suiteUrl() }}/" class="nav-link whitespace-nowrap text-sm"><span aria-hidden="true">←</span> {{ __('sso.suite_link') }}</a>
+                {{-- Always first and always visible; the short text is for narrow screens. --}}
+                <a href="{{ \App\Oidc\Settings::suiteUrl() }}/" class="nav-link shrink-0 px-2 whitespace-nowrap sm:px-3" aria-label="{{ __('sso.suite_link') }}" data-suite-link><span aria-hidden="true">←</span> <span class="hidden md:inline">{{ __('sso.suite_link') }}</span><span class="md:hidden">{{ __('sso.suite_link_short') }}</span></a>
             @endif
             @if ($suiteBar)
                 {{-- The bell appears when GET /suite-bar answers (resources/js/app.js). --}}
@@ -43,28 +44,41 @@
                 </a>
                 <span class="sr-only" aria-live="polite" data-suite-bell-live></span>
             @endif
+            @if (\App\Oidc\Settings::suiteUrl() !== '')
+                {{-- On a phone the app's name and the account are on a row of their own. --}}
+                <span class="basis-full sm:hidden" data-suite-row></span>
+            @endif
             <a href="{{ route('dashboard') }}" class="flex items-center gap-2 font-semibold text-white no-underline hover:no-underline">
-                <x-logo class="h-7 w-7" />
-                <span>{{ __('app.name') }}</span>
+                <x-logo class="h-7 w-7 shrink-0" />
+                <span class="leading-tight sm:whitespace-nowrap">{{ __('app.name') }}</span>
             </a>
-            <nav class="hidden flex-1 items-center gap-1 lg:flex" aria-label="{{ __('app.nav.main') }}">
+            @can('admin')
+                @if (\App\Support\IsolatedMode::on())
+                    <span class="badge bg-white/15 text-white ring-white/50" title="{{ __('app.isolated.notice') }}" data-isolated-badge>{{ __('app.isolated.badge') }}</span>
+                @endif
+            @endcan
+            <nav class="hidden flex-1 items-center gap-1 xl:flex" aria-label="{{ __('app.nav.main') }}">
                 @foreach ($nav as [$route, $pattern, $label])
-                    <a href="{{ route($route) }}" class="nav-link" @if (request()->routeIs($pattern)) aria-current="page" @endif>{{ $label }}</a>
+                    <a href="{{ route($route) }}" class="nav-link px-2.5 whitespace-nowrap" @if (request()->routeIs($pattern)) aria-current="page" @endif>{{ $label }}</a>
                 @endforeach
                 @can('admin')
                     @foreach ($adminNav as [$route, $pattern, $label])
-                        <a href="{{ route($route) }}" class="nav-link" @if (request()->routeIs($pattern)) aria-current="page" @endif>{{ $label }}</a>
+                        <a href="{{ route($route) }}" class="nav-link px-2.5 whitespace-nowrap" @if (request()->routeIs($pattern)) aria-current="page" @endif>{{ $label }}</a>
                     @endforeach
                 @endcan
             </nav>
             <div class="ml-auto flex items-center gap-2">
-                <x-locale-switch dark />
+                {{-- On a phone the languages are in the account menu, and the name is an icon. --}}
+                <div class="hidden sm:block"><x-locale-switch dark /></div>
                 <details class="relative">
-                    <summary class="nav-link cursor-pointer list-none">
-                        <span class="sr-only">{{ __('app.nav.account_menu') }}:</span> {{ auth()->user()->name }} <span aria-hidden="true">▾</span>
+                    <summary class="nav-link flex cursor-pointer list-none items-center gap-1 px-2 sm:px-3">
+                        <span class="sr-only">{{ __('app.nav.account_menu') }}:</span>
+                        <svg class="h-5 w-5 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                        <span class="sr-only sm:not-sr-only sm:max-w-24 sm:truncate lg:max-w-40 xl:max-w-24" title="{{ auth()->user()->name }}">{{ auth()->user()->name }}</span> <span aria-hidden="true">▾</span>
                     </summary>
                     <div class="absolute right-0 z-20 mt-2 w-60 rounded-lg border border-slate-200 bg-surface p-2 text-sm text-slate-800 shadow-lg">
                         <p class="px-2 py-1 text-xs text-slate-500">{{ auth()->user()->email }} · {{ auth()->user()->role->label() }}</p>
+                        <div class="px-2 py-1 sm:hidden"><x-locale-switch /></div>
                         <a href="{{ route('account') }}" class="block rounded px-2 py-1.5 text-slate-800 hover:bg-slate-100">{{ __('app.nav.account') }}</a>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
@@ -74,7 +88,7 @@
                 </details>
             </div>
         </div>
-        <details class="border-t border-white/10 lg:hidden">
+        <details class="border-t border-white/10 xl:hidden">
             <summary class="container-page cursor-pointer py-2 text-sm font-medium">{{ __('app.nav.menu') }}</summary>
             <nav class="container-page flex flex-col gap-1 pb-3" aria-label="{{ __('app.nav.main') }}">
                 @foreach ($nav as [$route, $pattern, $label])

@@ -83,7 +83,7 @@ class PlanController extends Controller
         Gate::authorize('view', $plan);
         // A desk or room from Office Booking for the first days: asked before the plan is loaded, as it may change the
         // bookings.
-        $booking = Workspace::allowed($request->user(), $plan) ? $workspace->panel($request, $plan) : null;
+        $booking = Workspace::allowed($request->user(), $plan) ? $workspace->panel($request, $plan) : Workspace::kept($request->user(), $plan);
         // The newcomer's documents in Document Expiry Tracker are brought up to date the same way, and `document=add`
         // opens the form to add one.
         $documents->refresh($request, $plan);

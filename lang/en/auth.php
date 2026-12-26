@@ -18,6 +18,13 @@ return [
         'intro' => 'No users exist yet. The first account becomes an administrator, who can add supervisors and employees later.',
         'organization' => 'Organisation name',
         'submit' => 'Create account',
+        'intro_again' => 'No administrator can sign in with a password, because everyone has used single sign-on and it is off in isolated mode. Set a password here. If you already have a user in this app, use its email address.',
+        'code' => 'Code',
+        'code_hint' => 'In the log of the server. It works for an hour.',
+        'wrong_code' => 'The code is not correct or no longer works. The newest one is in the log of the server.',
+        'other_email' => 'Use another email address: this one belongs to the example data.',
+        'no_admin' => 'No administrator can sign in with a password yet.',
+        'no_admin_link' => 'Set a password with the code from the log of the server',
     ],
     'setup_done' => 'Welcome! Your administrator account is ready.',
 ];

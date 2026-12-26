@@ -12,6 +12,9 @@
             <p class="my-5 text-center text-sm text-slate-600">{{ __('sso.or_password') }}</p>
         @endif
     @endif
+    @if (\App\Http\Controllers\Auth\SetupController::state() === \App\Http\Controllers\Auth\SetupController::CODE)
+        <p class="alert-info alert mb-5">{{ __('auth.setup.no_admin') }} <a href="{{ route('setup') }}">{{ __('auth.setup.no_admin_link') }}</a></p>
+    @endif
     @if ($localLogin)
         <form method="POST" action="{{ route('login') }}" class="space-y-4" novalidate>
             @csrf

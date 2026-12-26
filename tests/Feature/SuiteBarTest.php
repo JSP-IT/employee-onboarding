@@ -96,9 +96,38 @@ class SuiteBarTest extends TestCase
         // A password sign-in has no token.
         config(['oidc.suite_url' => FakeOidcProvider::SUITE_URL]);
         $this->actingAs($person)->withSession([SessionTokens::SESSION_KEY => null])->get('/suite-bar')->assertNoContent();
-        $this->get(route('dashboard'))->assertOk()->assertDontSee('data-suite-bar', false)->assertSee('<span aria-hidden="true">←</span> JSP-IT Business Suite', false);
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('data-suite-bar', false)->assertSee('data-suite-link', false);
 
         $this->assertSame([], $this->dashboardRequests);
+    }
+
+    public function test_the_link_back_to_the_suite_is_first_in_the_header(): void
+    {
+        $header = function (User $user): string {
+            $html = (string) $this->actingAs($user)->get(route('dashboard'))->assertOk()->getContent();
+            $this->assertSame(1, preg_match('#<header.*?</header>#s', $html, $match));
+
+            return $match[0];
+        };
+        $user = $this->admin();
+
+        // Also without single sign-on.
+        config(['oidc.suite_url' => FakeOidcProvider::SUITE_URL]);
+        $shown = $header($user);
+        $this->assertSame(1, preg_match('#<a\b[^>]*>.*?</a>#s', $shown, $first));
+        $this->assertStringContainsString('href="'.FakeOidcProvider::SUITE_URL.'/"', $first[0]);
+        // Both the long and the short text are a part of the name.
+        $this->assertStringContainsString('aria-label="JSP-IT Business Suite"', $first[0]);
+        $this->assertStringContainsString('>JSP-IT Business Suite</span>', $first[0]);
+        $this->assertStringContainsString('>Suite</span>', $first[0]);
+        $this->assertStringNotContainsString(__('app.name'), (string) strstr($shown, $first[0], true));
+        $this->assertSame(1, substr_count($shown, 'href="'.FakeOidcProvider::SUITE_URL.'/"'), 'Not again in a menu.');
+
+        config(['oidc.suite_url' => '']);
+        $this->assertStringNotContainsString('data-suite-link', $header($user));
+
+        config(['oidc.suite_url' => FakeOidcProvider::SUITE_URL, 'isolated.mode' => true]);
+        $this->assertStringNotContainsString('data-suite-link', $header($user));
     }
 
     public function test_signed_out_gets_204_and_never_a_redirect(): void

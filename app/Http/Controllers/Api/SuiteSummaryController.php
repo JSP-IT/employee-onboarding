@@ -7,9 +7,7 @@ use App\Models\Plan;
 use App\Models\PlanTask;
 use App\Models\User;
 use App\Oidc\Settings;
-use App\Onboarding\Progress;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -54,20 +52,18 @@ class SuiteSummaryController extends SuiteController
 
         if (! $user->canSupervise()) {
             // The employee confirms the completed tasks of their own plan on their dashboard.
-            $toConfirm = PlanTask::query()->whereNotNull('completed_at')->where('requires_confirmation', true)->whereNull('confirmed_at')
-                ->whereHas('plan', fn (Builder $plan) => $plan->where('employee_user_id', $user->id)->where('status', '!=', PlanStatus::Archived->value))
-                ->count();
+            $toConfirm = PlanTask::query()->toBeConfirmedBy($user)->count();
             $items[] = $item('to_confirm', $toConfirm, 'warning', route('dashboard', [], false));
 
             return $items;
         }
 
         // The same plans and tasks as on the supervisor dashboard: the active plans the person may see.
-        $active = Plan::query()->visibleTo($user)->status(PlanStatus::Active)->with('tasks')->get();
-        $tasks = $active->flatMap(fn (Plan $plan) => $plan->tasks);
+        $active = Plan::query()->visibleTo($user)->status(PlanStatus::Active)->count();
+        $followed = PlanTask::query()->followedBy($user)->whereNull('completed_at')->where('due_date', '<', $today->toDateString())->count();
         $plans = route('plans.index', ['status' => 'active'], false);
-        $items[] = $item('overdue_tasks', Progress::of($tasks, $today)->overdue, 'danger', $plans);
-        $items[] = $item('active_plans', $active->count(), 'neutral', $plans);
+        $items[] = $item('overdue_tasks', $followed, 'danger', $plans);
+        $items[] = $item('active_plans', $active, 'neutral', $plans);
 
         return $items;
     }

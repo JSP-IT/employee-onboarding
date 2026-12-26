@@ -162,13 +162,10 @@ class SuiteNotificationsController extends SuiteController
     private function toConfirm(User $user, CarbonImmutable $since, string $locale): array
     {
         $tasks = PlanTask::query()
-            ->where('requires_confirmation', true)->whereNull('confirmed_at')
+            ->toBeConfirmedBy($user)
             ->where('completed_at', '>=', self::stored($since))
             ->where(fn (Builder $q) => $q->whereNull('completed_by_id')->orWhere('completed_by_id', '!=', $user->id))
-            ->whereHas('plan', fn (Builder $plan) => $plan->where('status', '!=', PlanStatus::Archived->value)
-                ->where(fn (Builder $q) => $q->where('employee_user_id', $user->id)->orWhere(fn (Builder $q) => $q->whereNull('employee_user_id')->where('supervisor_id', $user->id))))
-            ->with(['plan', 'completedBy'])->orderBy('id')->get()
-            ->filter(fn (PlanTask $task) => Gate::forUser($user)->allows('confirm', $task));
+            ->with(['plan', 'completedBy'])->orderBy('id')->get();
 
         $rows = [];
         foreach ($tasks as $task) {
