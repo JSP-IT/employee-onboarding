@@ -21,8 +21,14 @@ All notable changes to this project are documented in this file. The format is b
 - The suite's Today shows the tasks that wait for your confirmation.
 - The README tells in which ways the app can be used and what it does together with the other JSP-IT apps.
 
+### Changed
+
+- The link back to JSP-IT Business Suite is always first in the header, on a phone as *← Suite*.
+
 ### Fixed
 
+- The header fits every screen from a small phone to a wide display; before, its end could be outside the screen. On a phone
+  the language is chosen in the account menu.
 - An open task whose deadline has passed is shown as overdue in the suite's Today, like in this app.
 
 ## [0.9.2] - 2026-12-26

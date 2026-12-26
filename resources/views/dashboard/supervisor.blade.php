@@ -23,7 +23,7 @@
         </div>
     </section>
 
-    <div class="grid items-start gap-6 xl:grid-cols-3">
+    <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
         <section class="card xl:col-span-2" aria-labelledby="active-heading">
             <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <h2 id="active-heading">{{ __('dashboard.active_plans') }}</h2>
