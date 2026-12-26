@@ -40,6 +40,9 @@ test.
 
 ## Guidelines
 
+The lasting rules of the app, for AI agents too, are in [.github/copilot-instructions.md](.github/copilot-instructions.md);
+[AGENTS.md](AGENTS.md) points there.
+
 - **Small, focused pull requests** with a clear description of the change and why it is needed.
 - **Onboarding rules** (deadlines, plan creation, completion and confirmation, progress) belong in
   `app/Onboarding`. Add unit tests with hand-calculated dates, including weekends and negative offsets.

@@ -6,6 +6,18 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Isolated mode** for closed networks: with `ISOLATED_MODE=true` the app makes no outbound connections at all, whatever
+  the other settings say. Single sign-on and the features of the JSP-IT Business Suite are off, and people sign in with
+  passwords. Administrators see a badge and the settings that are ignored. Desks booked and documents added earlier stay
+  on the plan's page with their links. Without the setting nothing changes.
+- If everyone has used single sign-on when isolated mode is turned on, an administrator gets a password with a code from
+  the log of the server.
+- The safety card in the suite's example data opens in Document Expiry Tracker, and the example plan opens from there.
+  This needs the next version of JSP-IT Business Suite; add the example data again after updating.
+- The README tells in which ways the app can be used and what it does together with the other JSP-IT apps.
+
 ## [0.9.2] - 2026-12-26
 
 ### Changed

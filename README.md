@@ -13,7 +13,7 @@ reusable **templates**, give every task a **responsible person and a deadline**,
 employee, let the employee **complete and confirm** their own tasks on their phone, and export a **PDF completion
 report** when the onboarding is done. Finnish and English.
 
-Runs on your own server with SQLite (or PostgreSQL). No paid services, external APIs, email or telemetry.
+Runs on your own server with SQLite (or PostgreSQL). No paid services, email or telemetry, and no external APIs are needed.
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
@@ -25,6 +25,8 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
 - [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [Usage](#usage)
+- [Operating Modes and Deployment Options](#operating-modes-and-deployment-options)
+- [Integrations with other JSP-IT applications](#integrations-with-other-jsp-it-applications)
 - [Roles](#roles)
 - [Single sign-on and JSP-IT Business Suite](#single-sign-on-and-jsp-it-business-suite)
 - [Onboarding examples](#onboarding-examples)
@@ -73,6 +75,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, external 
   header, a newcomer's expiring documents followed in the suite's Document Expiry Tracker, and moving all data to
   another suite installation.
 - **Self-hosted**: one Docker image (web application and scheduler), SQLite by default, PostgreSQL supported.
+- **Isolated mode** for closed networks: one setting stops every outbound connection (from version 0.10.0).
 
 ## Screenshots
 
@@ -196,6 +199,123 @@ php artisan serve                  # http://localhost:8000
    *completed* when every task is done and confirmed.
 6. **Completion report (PDF)** on the plan page; then **Archive** the plan.
 
+## Operating Modes and Deployment Options
+
+Employee Onboarding works on its own, without JSP-IT Business Suite or any other service: one server with its own
+database and accounts, and a browser or a phone for everyone. That is the default.
+
+| Mode | Support | In this app |
+| --- | --- | --- |
+| Standalone | Supported | The default: accounts and passwords of its own, and an SQLite database on the same server. |
+| Server | Supported | Always a server: Docker Compose, the ready-made image, or a web server with PHP. PostgreSQL if you want it. |
+| Local | Not supported | The newcomer, the supervisor and IT support work on the same plan, so it is on the server and never only in one browser. |
+| Offline | Not supported | The pages, also on a phone, need a connection to the application's server. The internet is not needed. |
+| Isolated | Supported **from version 0.10.0** | `ISOLATED_MODE=true` stops every outbound connection. See [Isolated mode](#isolated-mode). |
+| Headless | Not supported | An onboarding is a series of tasks done by people, in the browser. |
+| Suite-integrated | Supported | Single sign-on, the dashboard's figures and notifications, and the [integrations](#integrations-with-other-jsp-it-applications) below. |
+
+| | |
+| --- | --- |
+| Needs a server | Yes, one of your own. A computer in the office network is enough. |
+| Internet | Not needed by the application. Single sign-on needs its provider, which can be in your own network. |
+| Local network | From the browsers and phones to the server, and from the server to PostgreSQL if you use it |
+| Sign-in | Own accounts with passwords; [single sign-on](#single-sign-on-and-jsp-it-business-suite) next to them or instead of them |
+| Where the data is | In the database on your server |
+| Data this app owns | Templates, onboarding plans with their tasks, completions and confirmations, and its own users |
+| Synchronization | None. A booking or a document is sent once, and its status is read from the other app. |
+| Backup and restore | See [Backup and restore](#backup-and-restore) |
+
+### Isolated mode
+
+*From version 0.10.0.* `ISOLATED_MODE=true` stops every outbound connection of the application, whatever the other
+settings say. Single sign-on and the suite features are off, and people sign in with passwords. Templates, plans, tasks,
+confirmations and PDF reports work as before. The connection to the application's own database is not affected.
+
+With Docker Compose, add the line to `.env` and run `docker compose up -d`. In an installation from a release, add it to
+`.env` and run `php artisan optimize`. Then check the log:
+
+```bash
+docker compose logs app | grep -i isolated
+```
+
+- **You see that it is on**: the log names the settings that are ignored, without their values. Administrators have a
+  badge in the header and the same list in **Settings**. A value that is neither `true` nor `false` stops the start.
+- **Nobody has a password?** When everyone has used single sign-on, the sign-in page has a link for setting an
+  administrator's password. As there is data already, it asks for a code. Opening the page writes the code to the log of
+  the server: `docker compose logs app | grep code`. It works for an hour. The administrator then gives the others their
+  passwords in **Users**.
+- **Bookings and documents stay on the plan's page** as they were last known, with their links. Nothing can be booked,
+  cancelled or added. Opening a link is done by your browser, not by the application.
+
+### When something is not available
+
+- **The application's server or database**: the pages do not work until it answers. A form that is not saved is lost if
+  the page is closed.
+- **The internet**: no effect, unless your single sign-on provider is there.
+- **The scheduler**: archived plans are not deleted after the retention period until it runs again. Nothing else needs it.
+- **The single sign-on provider**: signing in through it is not possible. People who are signed in go on, and passwords
+  work if they are on.
+- **Another application or the dashboard**: see [Integrations](#integrations-with-other-jsp-it-applications).
+
+### Examples
+
+- **A small company on its own**: `docker compose up -d` as in [Quick start](#quick-start). A newcomer without an account
+  works too: the supervisor marks the tasks and records the confirmations.
+- **In the suite**: the suite's Compose file sets `OIDC_ISSUER`, `SUITE_URL`, `SUITE_BOOKING_URL` and
+  `SUITE_DOCUMENTS_URL`. The newcomer signs in once and sees their onboarding tasks on the dashboard too.
+- **In a closed network**: build the image where there is internet, carry it in as a file and start it with
+  `ISOLATED_MODE=true` in `.env`:
+
+  ```bash
+  docker compose build && docker save -o employee-onboarding.tar employee-onboarding:local   # with internet
+  docker load -i employee-onboarding.tar && docker compose up -d --no-build                  # in the closed network
+  ```
+
+**Limitations**: no offline use, and no email in any mode: people see their tasks in the application or, in the suite, in
+the dashboard's bell. How the modes work in the whole suite:
+[operating modes](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/operating-modes.md).
+
+## Integrations with other JSP-IT applications
+
+Every integration is optional and needs single sign-on. Without the settings nothing is sent.
+
+| Application | Integration | Data exchanged | Requirements |
+| --- | --- | --- | --- |
+| Office Booking | [Desk or room for the first days](#workspace-for-the-first-days), from this app; its status back | The days, a title with the newcomer's name and a link; back: what is free and whether the booking stands | `SUITE_BOOKING_URL` |
+| Document Expiry Tracker | [Document to keep valid](#documents-to-keep-valid), from this app; its status back | Name, category, number, the newcomer as holder, expiry date, responsible person and a link; back: the expiry date and status | `SUITE_DOCUMENTS_URL`, Document Expiry Tracker 0.8.0 or later |
+| Meeting Minutes, Contract Reminder, Document Expiry Tracker, Business Calendar, Handover Log | [Task into an onboarding](#suite-task-endpoints), to this app; its status back | Title, details, due date, responsible person and a link; back: open, done or cancelled | `SUITE_TASK_URLS` in those apps |
+| Business Calendar, Meeting Minutes | Agenda, from this app | Task deadlines, sessions and first days: title, day and a link | `SUITE_AGENDA_URLS` in those apps |
+| JSP-IT Business Suite | Dashboard, from this app | Figures, today's tasks and first days, and notifications for the bell | This app in the suite |
+| JSP-IT Business Suite | [Bell and messages](#notifications-and-messages-in-the-suite), to this app | The number of unread notifications and the administrators' messages | `SUITE_URL` |
+| JSP-IT Business Suite | Example data, [export and import](#suite-export-and-import), both ways | Removable example records; all data as one JSON file for moving to another server | The `admin` role |
+| Any | File, from this app | A plan's completion report as PDF; a person's or a plan's data as JSON | None: works in every mode |
+
+**A desk for the first week**: the supervisor opens the newcomer's plan, asks what is free from Monday to Wednesday and
+books desk B2 for the three days. The bookings are in Office Booking like any other, and the plan links to them.
+
+**A safety card that expires**: the newcomer's occupational safety card is added from the plan to Document Expiry Tracker.
+It reminds about the card years later, and the plan shows whether it is valid.
+
+**An action item of a meeting**: "Order the access card" goes from Meeting Minutes into the newcomer's onboarding. When it
+is done here, the meeting's page shows it as done.
+
+- **Configuration**: the suite's Compose file sets everything for you. Elsewhere, see the `OIDC_*` and `SUITE_*` settings
+  in [Configuration](#configuration).
+- **Sign-in and roles**: every call has the signed-in person's own access token, so each app gives only what that person
+  may see and do there. Only a plan's supervisor and administrators book, add documents or send tasks into the plan. After
+  a password sign-in the calls to other apps are not possible.
+- **Who owns the data**: plans and tasks belong here, also a task that another app sent. The booking belongs to Office
+  Booking and the document to Document Expiry Tracker, and deleting the plan does not delete them there.
+- **When the other app is away**: the page says so after at most 5 seconds. Days already booked and what was typed are
+  kept, and the last known status is shown. Without the dashboard only the bell and the messages are missing.
+- **Sending twice** does not make two bookings, documents or tasks.
+- **In isolated mode** the integrations are off, and this app does not answer the other apps either. The PDF report and
+  the JSON files work.
+- **Not connected**: JSP-StaffManager. A new employee is added to each app that needs them.
+
+How the apps of the suite work together:
+[app connections](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/app-connections.md).
+
 ## Roles
 
 | | Employee | Supervisor | Administrator |
@@ -223,14 +343,8 @@ php artisan serve                  # http://localhost:8000
 
 Employee Onboarding can sign people in through an OpenID Connect provider such as Keycloak, Microsoft Entra ID or
 any other standard provider. In [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) this is set up
-for you: one sign-in for all the suite's apps, the suite dashboard shows Employee Onboarding's numbers and, in its
-"Today" feed, the day's tasks and first days, the suite's calendars show the deadlines, sessions and first days,
-Meeting Minutes sends action items as tasks into the onboardings in progress and follows how they are doing, a
-supervisor books a desk or room for a newcomer's first days from Office Booking on the plan's page and adds the
-newcomer's expiring documents to Document Expiry Tracker, the suite's bell
-tells people about tasks given to them, due or late, tasks to confirm and new onboardings, the header shows the
-suite's bell and administrators' messages, and the suite's administrators can fill every app with example data and
-remove it again.
+for you. What the apps then do together is in
+[Integrations with other JSP-IT applications](#integrations-with-other-jsp-it-applications); this section has the details.
 
 **Moving to another suite installation.** The suite exports the data of all its apps, Employee Onboarding's
 included, into one package and imports it into the apps of another, empty installation, for example when an
@@ -292,7 +406,10 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   supervisor, as when a user is deleted. An empty organisation name is filled in and emptied again. The example
   data never triggers anything real: Employee Onboarding sends no email at all (so nothing ever goes to the example
   people's `.invalid` addresses), and the scheduled purge of archived plans leaves the example plans alone. The
-  suite's summary, feed, agenda and bell show the example data like any other.
+  suite's summary, feed, agenda and bell show the example data like any other. From version 0.10.0 the answers also have
+  `records`, the page of the example plan that the other apps' example data refers to, and `PUT /api/suite/demo/links`
+  (`admin` only) takes the other apps' pages, so that the example plan's document opens the right page. It changes only
+  example rows and answers 400 for anything that is not an http or https address.
 - **Tasks from other apps.** Another app of the suite, such as Meeting Minutes, sends a task into an onboarding plan
   from its server with the person's own access token; Employee Onboarding applies the person's own role and
   permissions. There is no setting: the endpoints are there whenever single sign-on is on. See
@@ -626,6 +743,7 @@ All settings are environment variables (or `.env` lines). The most important one
 | `SEED_DEMO_DATA` | `false` | Docker: add the sample data to an empty database at start-up. |
 | `RUN_MIGRATIONS` | `true` | Docker: run database migrations at start-up. |
 | `HTTP_PORT` | `8080` | Compose: host port of the application. |
+| `ISOLATED_MODE` | `false` | From version 0.10.0: `true` stops every outbound connection, whatever the other settings say. See [Isolated mode](#isolated-mode). |
 | `OIDC_ISSUER` | *(none)* | Single sign-on provider, for example `https://auth.example.com/realms/jsp-suite`. Turns single sign-on on; the redirect addresses are built from `APP_URL`. See [Single sign-on](#single-sign-on-and-jsp-it-business-suite). |
 | `OIDC_CLIENT_ID` | `employee-onboarding` | The application's client id at the provider. |
 | `OIDC_CLIENT_SECRET` | *(none)* | The client secret (or `OIDC_CLIENT_SECRET_FILE` with the path of a file that holds it). |
@@ -665,6 +783,8 @@ php artisan onboarding:purge-archived
   and confirmation rules (`TaskCompletion`), progress (`Progress`) and the personal-data export (`PersonalData`).
 - `app/Reports`: a small PDF writer (`PdfDocument`, standard Helvetica fonts, no external library) and the
   completion report layout (`CompletionReport`).
+- `app/Providers/IsolatedModeServiceProvider`: the gate for outbound connections. Everything that connects out uses
+  Laravel's HTTP client, and a test refuses other ways.
 - Docker: one image (Apache and PHP 8.5, non-root, port 8080) used for both the web application and the
   scheduler.
 
@@ -698,8 +818,9 @@ tests/Unit          deadlines, progress, PDF tests/Feature  pages, permissions, 
   `http` or `https` and open with `rel="noopener noreferrer"`.
 - Strict Content Security Policy without inline scripts or styles, `X-Frame-Options: DENY`, `nosniff` and a
   same-origin referrer policy. Pages, reports and exports with personal data are not cached.
-- No external services, CDNs, fonts or telemetry. The only outgoing connections go to the single sign-on provider
-  and the suite apps you configure. The suite bar's calls to the dashboard use the person's own access token, kept
+- No external services, CDNs, fonts or telemetry. The only outgoing connections go to the single sign-on provider,
+  the suite apps and the log service that you configure. All of them go through one gate, which refuses everything in
+  [isolated mode](#isolated-mode). The suite bar's calls to the dashboard use the person's own access token, kept
   in the encrypted server-side session and never sent to the browser.
 
 See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
