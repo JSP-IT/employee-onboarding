@@ -28,9 +28,11 @@ return [
     ],
     'feed' => [
         'due' => 'Task due: :title',
+        'confirm' => 'Waiting for your confirmation: :title',
         'session' => 'Orientation session: :title',
         'training' => 'Training: :title',
         'onboarding' => 'Onboarding: :name',
+        'responsible' => 'Responsible: :name',
         'starts' => 'First day: :name',
         'done' => 'Task done: :title',
         'done_by' => 'Done by :name',

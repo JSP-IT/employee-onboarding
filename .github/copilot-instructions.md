@@ -35,6 +35,8 @@ starts the Docker image.
 - **Personal data**: only what onboarding needs. No fields for identity numbers, health, pay or home addresses. A new field
   about a person goes into the JSON export and is removed with the person.
 - **Who sees what**: every new list uses `Plan::visibleTo()` or `PlanTask::assignedTo()`.
+- **Today in the suite shows the same as the app**: the agenda and the summary use the same scopes of `PlanTask`
+  (`tests/Feature/SuiteTodayTest.php`).
 - **No email**: the app sends none, in any mode.
 - **Integrations are optional**, off without their setting, and never advertised before they exist.
 - **No** telemetry, external services, CDNs or web fonts. The Content Security Policy blocks inline styles and scripts, and

@@ -128,8 +128,9 @@ class SuiteFeedTest extends TestCase
                 'allDay' => true,
                 'title' => 'Task due: Tour of the premises',
                 'detail' => 'Onboarding: Nora Newcomer',
-                'tone' => 'warning',
+                'tone' => 'danger',
                 'url' => $planUrl,
+                'mine' => true,
             ],
             [
                 'id' => 'plan:'.$plan->id.':start',
@@ -140,6 +141,7 @@ class SuiteFeedTest extends TestCase
                 'detail' => 'Designer · Web',
                 'tone' => 'neutral',
                 'url' => $planUrl,
+                'mine' => true,
             ],
         ], $response->json('items'));
 
@@ -156,8 +158,9 @@ class SuiteFeedTest extends TestCase
             'allDay' => false,
             'title' => 'Orientation session: Tour of the premises',
             'detail' => 'Lobby · Onboarding: Nora Newcomer',
-            'tone' => 'warning',
+            'tone' => 'danger',
             'url' => $planUrl,
+            'mine' => true,
         ], $items['task:'.$tour->id]);
         // Scheduled for the day but due on another: not a deadline of the day.
         $this->assertSame(['2026-12-07T06:00:00+00:00', false, 'neutral'], [$items['task:'.$workstation->id]['time'], $items['task:'.$workstation->id]['allDay'], $items['task:'.$workstation->id]['tone']]);
@@ -196,11 +199,13 @@ class SuiteFeedTest extends TestCase
         $other = $this->plan($this->supervisor(), null, ['employee_name' => 'Other Person'], $template);
         $ids = fn (User $user) => array_keys($this->items($this->feed($this->tokenFor($user), ['date' => '2026-12-07'])));
 
-        $this->assertSame(['task:'.$this->task($plan, 'Tour of the premises')->id, 'plan:'.$plan->id.':start'], $ids($supervisor));
+        // The supervisor has every task of the onboarding, as on the dashboard, and none of another supervisor's.
+        $tasks = fn (Plan $plan) => $plan->tasks()->pluck('id')->map(fn (int $id) => 'task:'.$id)->all();
+        $this->assertEqualsCanonicalizing([...$tasks($plan), 'plan:'.$plan->id.':start'], $ids($supervisor));
         // The employee has their own task and their own first day.
         $this->assertSame(['task:'.$this->task($plan, 'Sign the contract')->id, 'plan:'.$plan->id.':start'], $ids($employee));
-        // An administrator sees every plan, but has no tasks.
-        $this->assertEqualsCanonicalizing(['plan:'.$plan->id.':start', 'plan:'.$other->id.':start'], $ids($this->admin()));
+        // An administrator sees every plan.
+        $this->assertEqualsCanonicalizing([...$tasks($plan), ...$tasks($other), 'plan:'.$plan->id.':start', 'plan:'.$other->id.':start'], $ids($this->admin()));
 
         // A person with a task in a plan they cannot open gets the task, with a link to My tasks.
         $items = $this->items($this->feed($this->tokenFor($helper), ['date' => '2026-12-07']));
@@ -223,7 +228,7 @@ class SuiteFeedTest extends TestCase
         $employee = $this->employee(['name' => 'Eeva Employee']);
         $plan = $this->plan($supervisor, $employee);
         $other = $this->plan($this->supervisor(), null, ['employee_name' => 'Other Person']);
-        $done = fn (PlanTask $task, string $at, ?User $by) => $task->forceFill(['completed_at' => $at, 'completed_by_id' => $by?->id])->save();
+        $done = fn (PlanTask $task, string $at, ?User $by) => $task->forceFill(['completed_at' => $at, 'confirmed_at' => $at, 'completed_by_id' => $by?->id])->save();
         $handbook = $this->task($plan, 'Read the handbook');
         $done($handbook, '2026-12-08 01:30:00', $employee); // 2026-12-07 23:30 UTC.
         $done($tour = $this->task($plan, 'Tour of the premises'), '2026-12-08 08:15:00', null);
@@ -244,6 +249,7 @@ class SuiteFeedTest extends TestCase
             'detail' => 'Perehdytys: Eeva Employee · Kuittasi Eeva Employee',
             'tone' => 'good',
             'url' => FakeOidcProvider::BASE_URL.'/plans/'.$plan->id,
+            'mine' => false,
         ], $items['task:'.$handbook->id.':done']);
         $this->assertSame('Perehdytys: Eeva Employee', $items['task:'.$tour->id.':done']['detail']);
 

@@ -16,7 +16,14 @@ All notable changes to this project are documented in this file. The format is b
   the log of the server.
 - The safety card in the suite's example data opens in Document Expiry Tracker, and the example plan opens from there.
   This needs the next version of JSP-IT Business Suite; add the example data again after updating.
+- The suite's Today shows supervisors and administrators also the others' late and coming tasks in the onboardings they
+  follow, with the responsible person, so that it agrees with the number of overdue tasks. **Only mine** leaves them out.
+- The suite's Today shows the tasks that wait for your confirmation.
 - The README tells in which ways the app can be used and what it does together with the other JSP-IT apps.
+
+### Fixed
+
+- An open task whose deadline has passed is shown as overdue in the suite's Today, like in this app.
 
 ## [0.9.2] - 2026-12-26
 

@@ -28,9 +28,11 @@ return [
     ],
     'feed' => [
         'due' => 'Tehtävä erääntyy: :title',
+        'confirm' => 'Odottaa vahvistustasi: :title',
         'session' => 'Perehdytystilaisuus: :title',
         'training' => 'Koulutus: :title',
         'onboarding' => 'Perehdytys: :name',
+        'responsible' => 'Vastuuhenkilö: :name',
         'starts' => 'Ensimmäinen työpäivä: :name',
         'done' => 'Tehtävä tehty: :title',
         'done_by' => 'Kuittasi :name',

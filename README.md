@@ -385,12 +385,22 @@ The sign-in page gets a single sign-on button. Behind the suite's reverse proxy,
   with the same tokens: the open tasks the person is responsible for that are due on the day (all day) or scheduled
   during it (at their time), the first days of the new employees whose plans the person can open, and the tasks
   completed during the day in those plans, with who completed them. Without `date` and `tz` it uses today in the
-  application's time zone (`APP_TIMEZONE`).
+  application's time zone (`APP_TIMEZONE`). From version 0.10.0 the feed has the day of the agenda with `scope=all`, and
+  every item has `mine`: `true` for the person's own task, a confirmation that waits for them, and the first day of
+  themselves or of a newcomer they supervise.
 - **Suite agenda.** `GET /api/suite/agenda?from=YYYY-MM-DD&to=YYYY-MM-DD&tz=<time zone>` gives the feed's day items
   (tasks due or scheduled, first days) for every day from `from` to `to`, at most 92 days and 500 items, sorted by
   time, with the same tokens, roles and permissions as the feed. An item has the same id as in the feed of its day.
   A task scheduled on another day than its deadline is at its time as `task:<id>`, and its deadline is the all-day
   item `task:<id>:due`. A missing or invalid `from`, `to` or `tz`, `to` before `from` or a longer range gives 400.
+  From version 0.10.0 an open task whose deadline has passed has the tone `danger` until it is done, and `scope=all`, which
+  the dashboard's **Today** asks with, also gives:
+  - for supervisors and administrators, everyone's open tasks in the onboardings on their dashboard, with the responsible
+    person. They are the same tasks as in *Overdue tasks in onboardings* of the summary;
+  - tasks marked done that wait for the person's confirmation (`task:<id>:confirm`), on the day they were marked done: the
+    new employee's own, and for a newcomer without an account the supervisor's.
+
+  Without `scope=all`, such as in the calendars, only the person's own tasks and the first days are given.
 - **Suite notifications.** `GET /api/suite/notifications?since=<RFC 3339 time>` (any role, with the same tokens)
   gives the person's notifications for the suite dashboard's bell: see
   [Notifications and messages in the suite](#notifications-and-messages-in-the-suite).

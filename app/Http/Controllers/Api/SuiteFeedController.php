@@ -12,9 +12,7 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * GET /api/suite/feed: the person's day for the "Today" feed of the JSP-IT Business Suite dashboard (integration
- * contract 1). Agenda (see AgendaItems, shared with the agenda endpoint): the open tasks the person is responsible for
- * (as on the My tasks page) that are due on the day or scheduled during it, and the first days of the new employees
- * whose plans the person can open. Activity: the tasks completed during the day in the plans the person can open.
+ * contract 1). Agenda: the day of the agenda endpoint with scope=all (see AgendaItems). Activity: the tasks completed during the day in the plans the person can open.
  */
 class SuiteFeedController extends SuiteController
 {
@@ -33,7 +31,7 @@ class SuiteFeedController extends SuiteController
 
         $locale = $this->locale($request);
 
-        return $this->feed($day, [...$this->agenda($user, $day, $day, $locale), ...$this->completed($user, $day, $locale)]);
+        return $this->feed($day, [...$this->agenda($user, $day, $day, $locale, true), ...$this->completed($user, $day, $locale)]);
     }
 
     /**
@@ -56,7 +54,7 @@ class SuiteFeedController extends SuiteController
             ->limit(self::MAX_FEED_ITEMS)
             ->get()
             ->filter(fn (PlanTask $task) => Gate::forUser($user)->allows('view', $task->plan))
-            ->map(function (PlanTask $task) use ($day, $locale) {
+            ->map(function (PlanTask $task) use ($user, $day, $locale) {
                 $at = ($task->completed_at ?? $day)->setTimezone($day->getTimezone());
 
                 return [
@@ -73,6 +71,7 @@ class SuiteFeedController extends SuiteController
                         ])),
                         'good',
                         route('plans.show', $task->plan, false),
+                        in_array($user->id, [$task->responsibleUserId(), $task->completed_by_id], true),
                     ),
                 ];
             })
