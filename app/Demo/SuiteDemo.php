@@ -118,8 +118,8 @@ final class SuiteDemo
         $people = [
             'supervisor' => $this->person('Maija Virtanen', 'maija.virtanen', UserRole::Supervisor, $locale),
             'lead' => $this->person('Juha Nieminen', 'juha.nieminen', UserRole::Supervisor, $locale),
-            'it' => $this->person('Mikko Korhonen', 'mikko.korhonen', UserRole::Employee, $locale),
-            'laura' => $this->person('Laura Mäkinen', 'laura.makinen', UserRole::Employee, $locale),
+            'it' => $this->person('Timo Korhonen', 'timo.korhonen', UserRole::Employee, $locale),
+            'veera' => $this->person('Veera Lahtinen', 'veera.lahtinen', UserRole::Employee, $locale),
             'antti' => $this->person('Antti Laine', 'antti.laine', UserRole::Employee, $locale),
         ];
 
@@ -143,9 +143,9 @@ final class SuiteDemo
 
         // 1. Started three working days ago, supervised by the administrator: overdue work, unconfirmed tasks, a session
         // with the administrator today, and the handbook read this morning.
-        $laura = $plan([
-            'employee_name' => $people['laura']->name,
-            'employee_user_id' => $people['laura']->id,
+        $veera = $plan([
+            'employee_name' => $people['veera']->name,
+            'employee_user_id' => $people['veera']->id,
             'job_title' => $c->t('Asiakaspalveluasiantuntija', 'Customer service specialist'),
             'team' => $customerService,
             'start_date' => WorkingDays::shift($today, -3),
@@ -154,16 +154,16 @@ final class SuiteDemo
                 'Welcome to Example Ltd! The first weeks are for learning, so please ask anything. Your work buddy Maija helps with everyday things.',
             ),
         ], ['first_day', 'first_week', 'it', 'safety', 'company'], $admin);
-        $c->completePast($laura, $today, open: ['aup', 'checkin'], unconfirmed: ['equipment', 'first_aid']);
-        $c->scheduleSessions($laura, '10:00', $zone);
-        $this->task($laura, $c->title('pay'))->forceFill([
+        $c->completePast($veera, $today, open: ['aup', 'checkin'], unconfirmed: ['equipment', 'first_aid']);
+        $c->scheduleSessions($veera, '10:00', $zone);
+        $this->task($veera, $c->title('pay'))->forceFill([
             'due_date' => $date,
             'scheduled_at' => SampleContent::at($date, '13:00', $zone),
-            'location' => $c->t('Neuvotteluhuone Koivu', 'Meeting room Birch'),
+            'location' => $c->t('Neuvotteluhuone Inari', 'Meeting room Inari'),
             'completed_at' => null, 'completed_by_id' => null,
         ])->save();
-        $this->complete($this->task($laura, $c->title('goals')), $admin, $earlier(95));
-        $this->complete($this->task($laura, $c->title('handbook')), $people['laura'], $earlier(40), confirm: true);
+        $this->complete($this->task($veera, $c->title('goals')), $admin, $earlier(95));
+        $this->complete($this->task($veera, $c->title('handbook')), $people['veera'], $earlier(40), confirm: true);
 
         // 2. Starts today; the warehouse lead prepared the workstation this morning.
         $antti = $plan([

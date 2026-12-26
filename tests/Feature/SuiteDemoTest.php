@@ -264,15 +264,15 @@ class SuiteDemoTest extends TestCase
         $this->demo('POST', $token, [], 'en')->assertOk();
         $admin = $this->linkedAdmin();
         $maija = User::query()->where('email', 'maija.virtanen@demo.invalid')->sole();
-        $laura = User::query()->where('email', 'laura.makinen@demo.invalid')->sole();
-        $mikko = User::query()->where('email', 'mikko.korhonen@demo.invalid')->sole();
+        $veera = User::query()->where('email', 'veera.lahtinen@demo.invalid')->sole();
+        $timo = User::query()->where('email', 'timo.korhonen@demo.invalid')->sole();
 
         // Real data that refers to example data, made in the application after the example data was added.
-        $supervised = $this->plan($maija, $laura, ['employee_name' => 'Laura Mäkinen']);
+        $supervised = $this->plan($maija, $veera, ['employee_name' => 'Veera Lahtinen']);
         $assigned = $realPlan->tasks()->where('title', 'Prepare the workstation')->sole();
-        $assigned->forceFill(['responsible' => Responsible::User, 'responsible_user_id' => $mikko->id, 'completed_at' => now(), 'completed_by_id' => $mikko->id])->save();
+        $assigned->forceFill(['responsible' => Responsible::User, 'responsible_user_id' => $timo->id, 'completed_at' => now(), 'completed_by_id' => $timo->id])->save();
         $templateTask = TemplateTask::query()->where('demo', false)->firstOrFail();
-        $templateTask->forceFill(['responsible' => Responsible::User, 'responsible_user_id' => $mikko->id])->save();
+        $templateTask->forceFill(['responsible' => Responsible::User, 'responsible_user_id' => $timo->id])->save();
         $this->actingAs($admin)->post(route('templates.duplicate', Template::query()->where('demo', true)->firstOrFail()))->assertRedirect();
         $copied = Template::query()->latest('id')->firstOrFail();
         $this->assertFalse($copied->demo);
@@ -297,7 +297,7 @@ class SuiteDemoTest extends TestCase
         $this->assertFalse(Setting::current()->demo);
         // The plan supervised by an example person moved to the administrator and keeps the employee's name.
         $supervised->refresh();
-        $this->assertSame([$admin->id, null, 'Laura Mäkinen'], [$supervised->supervisor_id, $supervised->employee_user_id, $supervised->employee_name]);
+        $this->assertSame([$admin->id, null, 'Veera Lahtinen'], [$supervised->supervisor_id, $supervised->employee_user_id, $supervised->employee_name]);
         // The example person's task moved to the plan's supervisor; the completion no longer names them.
         $assigned->refresh();
         $this->assertSame([Responsible::Supervisor, null, null], [$assigned->responsible, $assigned->responsible_user_id, $assigned->completed_by_id]);

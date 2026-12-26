@@ -115,7 +115,7 @@ final class SampleContent
         foreach ($plan->tasks()->where('kind', TaskKind::Session->value)->whereNull('completed_at')->get() as $task) {
             $task->update([
                 'scheduled_at' => self::at($task->due_date->toDateString(), $time, $zone),
-                'location' => $this->t('Neuvotteluhuone Kuusi', 'Meeting room Spruce'),
+                'location' => $this->t('Neuvotteluhuone Saimaa', 'Meeting room Saimaa'),
             ]);
         }
     }
