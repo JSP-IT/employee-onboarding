@@ -154,6 +154,42 @@ final class OidcClient
         return Claims::fromPayload($this->decode($jwt), Settings::clientId());
     }
 
+    /**
+     * Validates a logout token of OpenID Connect Back-Channel Logout: signature, issuer, audience and times like an ID
+     * token, and what tells it apart from the other tokens: the logout event, and no nonce.
+     *
+     * @return array{0: string|null, 1: string|null} The provider's session (sid) and the person (sub), at least one.
+     *
+     * @throws ProviderUnavailable
+     * @throws InvalidToken
+     */
+    public function verifyLogoutToken(string $jwt): array
+    {
+        $payload = $this->decode($jwt);
+        $events = $payload['events'] ?? null;
+        if (! is_array($events) || ! is_array($events['http://schemas.openid.net/event/backchannel-logout'] ?? null)) {
+            throw new InvalidToken('The token has no logout event.');
+        }
+        if (array_key_exists('nonce', $payload)) {
+            throw new InvalidToken('A logout token must not have a nonce.');
+        }
+        if (! is_int($payload['iat'] ?? null) && ! is_float($payload['iat'] ?? null)) {
+            throw new InvalidToken('The token has no issue time.');
+        }
+        $sid = $payload['sid'] ?? null;
+        $subject = $payload['sub'] ?? null;
+        foreach ([$sid, $subject] as $value) {
+            if ($value !== null && (! is_string($value) || $value === '')) {
+                throw new InvalidToken('The session or the subject of the token is not valid.');
+            }
+        }
+        if ($sid === null && $subject === null) {
+            throw new InvalidToken('The token has neither a session nor a subject.');
+        }
+
+        return [$sid, $subject];
+    }
+
     /** Where the browser goes to end the provider's session, or null if the provider has no such address. */
     public function logoutUrl(string $idToken): ?string
     {
