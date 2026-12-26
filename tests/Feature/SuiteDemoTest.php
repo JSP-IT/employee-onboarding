@@ -131,7 +131,7 @@ class SuiteDemoTest extends TestCase
 
         $rows = $this->demoRows();
         $items = array_sum($rows) + 1; // The empty organisation name was filled in too.
-        $response->assertExactJson(['contract' => 1, 'app' => self::CLIENT_ID, 'demo' => ['present' => true, 'items' => $items]]);
+        $response->assertExactJson(['contract' => 1, 'app' => self::CLIENT_ID, 'demo' => ['present' => true, 'items' => $items, 'records' => $this->records()]]);
         $this->assertSame($items, SuiteDemo::count());
         $this->assertSame(5, $rows[User::class]);
         $this->assertSame(5, $rows[Template::class]);
@@ -383,5 +383,89 @@ class SuiteDemoTest extends TestCase
         $this->demo('DELETE', $token)->assertOk();
         Mail::assertNothingOutgoing();
         Notification::assertNothingSent();
+    }
+
+    /** @return array<string, string> The page of the example plan that Document Expiry Tracker refers to. */
+    private function records(): array
+    {
+        return ['onboarding-antti' => FakeOidcProvider::BASE_URL.'/plans/'.Plan::query()->where('demo', true)->where('employee_name', 'Antti Laine')->sole()->id];
+    }
+
+    private function putLinks(?string $token, string $body): TestResponse
+    {
+        $headers = ['Accept' => 'application/json', 'Content-Type' => 'application/json'] + ($token === null ? [] : ['Authorization' => 'Bearer '.$token]);
+
+        return $this->call('PUT', '/api/suite/demo/links', [], [], [], $this->transformHeadersToServerVars($headers), $body);
+    }
+
+    public function test_the_answers_have_the_page_of_the_plan_that_another_app_refers_to(): void
+    {
+        $this->provider = FakeOidcProvider::install(self::CLIENT_ID);
+        foreach (['fi', 'en'] as $language) {
+            $this->demo('POST', $this->adminToken(), [], $language)->assertOk()->assertJsonPath('demo.records', $this->records());
+            $this->demo('GET', $this->token('sub-e', 'e@example.com', 'employee'))->assertOk()->assertJsonPath('demo.records', $this->records());
+        }
+
+        // A plan that is gone is left out.
+        Plan::query()->where('demo', true)->where('employee_name', 'Antti Laine')->delete();
+        $this->demo('GET', $this->adminToken())->assertOk()->assertJsonPath('demo.present', true)->assertJsonMissingPath('demo.records');
+        $this->demo('DELETE', $this->adminToken())->assertOk()->assertJsonMissingPath('demo.records');
+    }
+
+    public function test_the_link_to_the_safety_card_is_set_on_the_example_row_only(): void
+    {
+        $this->provider = FakeOidcProvider::install(self::CLIENT_ID);
+        $token = $this->adminToken();
+        $this->demo('POST', $token, [], 'en')->assertOk();
+        $card = PlanDocument::query()->sole();
+        $real = $card->replicate()->forceFill(['plan_id' => $this->plan($this->supervisor())->id, 'demo' => false]);
+        $real->save();
+        $long = 'https://documents.example.test/documents/7?'.str_repeat('x', 2000 - 43);
+        $body = (string) json_encode(['links' => ['document-safety-card' => $long, 'handover-evening' => 'https://handover.example.test/1']]);
+
+        $before = $this->demo('GET', $token)->json();
+        foreach ([1, 2] as $time) {
+            $this->putLinks($token, $body)->assertOk()->assertExactJson($before);
+        }
+        $this->assertSame($long, $card->refresh()->url);
+        $this->assertNull($real->refresh()->url);
+
+        // The page shows the link and still asks nothing about the example document.
+        config(['oidc.documents_url' => 'https://documents.example.test']);
+        $asked = count($this->provider->requestedUrls);
+        $admin = $this->linkedAdmin();
+        $this->actingAs($admin)->withSession(['oidc_tokens' => ['user' => $admin->id, 'access' => 'a', 'refresh' => null, 'expires' => now()->addHour()->getTimestamp()]]);
+        $this->get(route('plans.show', $card->plan_id))->assertOk()->assertSee('href="'.$long.'"', false);
+        $this->assertCount($asked, $this->provider->requestedUrls);
+
+        // A fresh set has no link until it is brought again.
+        $this->demo('POST', $token, [], 'en')->assertOk();
+        $this->assertNull(PlanDocument::query()->where('demo', true)->sole()->url);
+    }
+
+    public function test_links_need_the_admin_role_and_the_right_shape(): void
+    {
+        $this->putLinks('anything', '{"links": {}}')->assertNotFound();
+        $this->provider = FakeOidcProvider::install(self::CLIENT_ID);
+        $token = $this->adminToken();
+        $this->demo('POST', $token)->assertOk();
+
+        $this->putLinks(null, '{"links": {}}')->assertUnauthorized();
+        foreach (['employee', 'supervisor'] as $role) {
+            $this->putLinks($this->token('sub-'.$role, $role.'@example.com', $role), '{"links": {}}')->assertForbidden();
+        }
+        foreach (['', '[]', '{}', '{"links": []}', '{"links": ["https://a.example"]}', '{"links": "https://a.example"}', '{"links": {"document-safety-card": null}}', '{"links": {"document-safety-card": 5}}',
+            '{"links": {"document-safety-card": "/plans/1"}}', '{"links": {"document-safety-card": "javascript:alert(1)"}}', '{"links": {"document-safety-card": "ftp://a.example/x"}}', '{"links": {"unknown": "nothing"}}',
+            (string) json_encode(['links' => ['document-safety-card' => 'https://a.example/'.str_repeat('x', 1983)]]),
+            (string) json_encode(['links' => array_combine(array_map(fn (int $i) => 'key-'.$i, range(1, 101)), array_fill(0, 101, 'https://a.example/'))]),
+        ] as $body) {
+            $this->putLinks($token, $body)->assertStatus(400)->assertJsonPath('error', 'validation');
+        }
+        $this->assertNull(PlanDocument::query()->sole()->url);
+        $this->putLinks($token, '{"links": {}}')->assertOk();
+
+        // Without example data there is nothing to link.
+        $this->demo('DELETE', $token)->assertOk();
+        $this->putLinks($token, '{"links": {"document-safety-card": "https://documents.example.test/5"}}')->assertOk()->assertJsonPath('demo.present', false);
     }
 }

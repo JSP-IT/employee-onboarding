@@ -40,6 +40,7 @@ class IsolatedModeTest extends TestCase
     private const SUITE_ENDPOINTS = [
         'GET' => ['summary', 'feed', 'agenda', 'notifications', 'demo', 'export', 'import', 'tasks', 'tasks/targets'],
         'POST' => ['demo', 'import', 'tasks'],
+        'PUT' => ['demo/links'],
         'DELETE' => ['demo'],
     ];
 

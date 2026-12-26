@@ -18,6 +18,7 @@ Route::controller(SuiteDemoController::class)->group(function () {
     Route::get('/suite/demo', 'show')->name('suite.demo');
     Route::post('/suite/demo', 'store');
     Route::delete('/suite/demo', 'destroy');
+    Route::put('/suite/demo/links', 'links')->name('suite.demo.links');
 });
 Route::controller(SuiteTaskController::class)->group(function () {
     Route::get('/suite/tasks/targets', 'targets')->name('suite.tasks.targets');

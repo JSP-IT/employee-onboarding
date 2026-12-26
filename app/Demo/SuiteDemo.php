@@ -30,6 +30,11 @@ use Illuminate\Support\Facades\DB;
  */
 final class SuiteDemo
 {
+    /** What SuiteDemoLinks finds the records by that are linked with other apps. */
+    public const NEWCOMER = 'Antti Laine';
+
+    public const SAFETY_CARD_ID = 'document-demo-1';
+
     /** The tables with example rows, in the order they are removed. */
     private const TABLES = ['plan_documents', 'plan_tasks', 'plan_stages', 'plans', 'template_tasks', 'template_stages', 'templates', 'users'];
 
@@ -120,7 +125,7 @@ final class SuiteDemo
             'lead' => $this->person('Juha Nieminen', 'juha.nieminen', UserRole::Supervisor, $locale),
             'it' => $this->person('Timo Korhonen', 'timo.korhonen', UserRole::Employee, $locale),
             'veera' => $this->person('Veera Lahtinen', 'veera.lahtinen', UserRole::Employee, $locale),
-            'antti' => $this->person('Antti Laine', 'antti.laine', UserRole::Employee, $locale),
+            'antti' => $this->person(self::NEWCOMER, 'antti.laine', UserRole::Employee, $locale),
         ];
 
         // The administrator gives the company introduction sessions (the templates' "admin" tasks).
@@ -176,12 +181,12 @@ final class SuiteDemo
         $c->completePast($antti, $today, open: ['workstation']);
         $c->scheduleSessions($antti, '09:00', $zone);
         $this->complete($this->task($antti, $c->title('workstation')), $people['lead'], $earlier(150));
-        // His occupational safety card, followed in Document Expiry Tracker (an example: not linked to that app).
+        // His occupational safety card, followed in Document Expiry Tracker (the suite brings the link: SuiteDemoLinks).
         (new PlanDocument)->forceFill([
             'demo' => true,
             'plan_id' => $antti->id,
             'app' => 'document-expiry-tracker',
-            'document_id' => 'document-demo-1',
+            'document_id' => self::SAFETY_CARD_ID,
             'title' => $c->t('Työturvallisuuskortti', 'Occupational safety card'),
             'status' => PlanDocument::VALID,
             'expiry_on' => $today->addYears(5)->subMonths(2),
