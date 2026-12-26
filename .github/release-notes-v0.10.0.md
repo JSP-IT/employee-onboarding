@@ -1,5 +1,9 @@
 Employee Onboarding 0.10.0 fits Business Suite 0.19.0: one language and one sign-out in the whole suite, the same link back in every header, and a more complete **Today** on the dashboard. Without the suite the app works as before, and it can also be isolated from all networks.
 
+## Security
+
+- The library that handles dates is updated to a version without two known faults, with which a very long date text could keep the server busy (Carbon 3.17.0).
+
 ## Added
 
 - **Isolated mode** for closed networks: with `ISOLATED_MODE=true` the app makes no outbound connections at all, whatever the other settings say. Single sign-on and the features of Business Suite are off, and people sign in with passwords. Administrators see a badge and the settings that are ignored. Desks booked and documents added earlier stay on the plan's page with their links. Without the setting nothing changes.

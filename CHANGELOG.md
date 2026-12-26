@@ -8,6 +8,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [0.10.0] - 2026-12-26
 
+### Security
+
+- The library that handles dates is updated to a version without two known faults, with which a very long date text
+  could keep the server busy (Carbon 3.17.0).
+
 ### Added
 
 - **Isolated mode** for closed networks: with `ISOLATED_MODE=true` the app makes no outbound connections at all, whatever
