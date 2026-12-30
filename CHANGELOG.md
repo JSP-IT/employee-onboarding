@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Security
+
+- Three libraries are updated to versions without known faults, with which a long or hostile text could keep the server
+  busy (email-validator 4.0.7, CommonMark 2.13.0, nette/utils 4.1.7).
+
 ## [0.10.0] - 2026-12-26
 
 ### Security
