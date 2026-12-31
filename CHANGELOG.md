@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Changed
+
+- A task from the coming Customer Management, Project Management or Invoicing tells the app by its name in the language
+  of the page.
+
 ### Security
 
 - Three libraries are updated to versions without known faults, with which a long or hostile text could keep the server
