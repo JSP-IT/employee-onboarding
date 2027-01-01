@@ -6,9 +6,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.10.1] - 2027-01-01
+
 ### Changed
 
-- A task from the coming Customer Management, Project Management or Invoicing tells the app by its name in the language
+- A task from Customer Management, Project Management or Invoicing tells the app by its name in the language
   of the page.
 
 ### Fixed
@@ -283,7 +285,8 @@ First release.
 - Docker image and Compose setup with a scheduler service; SQLite by default, PostgreSQL supported.
 - Sample data with five example templates (`SEED_DEMO_DATA=true` or `php artisan db:seed`).
 
-[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/employee-onboarding/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/JSP-IT/employee-onboarding/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/JSP-IT/employee-onboarding/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/JSP-IT/employee-onboarding/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/JSP-IT/employee-onboarding/compare/v0.9.0...v0.9.1
