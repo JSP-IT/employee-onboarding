@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/locale/{locale}', LocaleController::class)->name('locale')->whereIn('locale', ['fi', 'en']);
 
 // Single sign-on (see config/oidc.php). Both answer 404 while it is off.
-Route::middleware('throttle:30,1')->group(function () {
+Route::middleware('throttle:sso')->group(function () {
     Route::get('/auth/oidc/login', [OidcController::class, 'login'])->name('oidc.login');
     Route::get('/auth/oidc/callback', [OidcController::class, 'callback'])->name('oidc.callback');
 });

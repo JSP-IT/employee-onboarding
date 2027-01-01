@@ -11,6 +11,15 @@ All notable changes to this project are documented in this file. The format is b
 - A task from the coming Customer Management, Project Management or Invoicing tells the app by its name in the language
   of the page.
 
+### Fixed
+
+- Single sign-on lets a large office in: 300 requests a minute from one network address instead of 30, which was full after
+  15 people had signed in from behind the same address.
+- Messages about a date that is too early or too late write the limit in the form of the person's language (8.1.2027, or
+  8 Jan 2027), not as 2027-01-08.
+- A desk booking and a document of a newcomer have the name of the app once in Finnish: "Lähde: Perehdytys: <name>,
+  perehdytyssuunnitelma". Before, it came twice.
+
 ### Security
 
 - Three libraries are updated to versions without known faults, with which a long or hostile text could keep the server

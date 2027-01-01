@@ -30,7 +30,8 @@ denial of service through a single request.
 - **Authentication:** every page except sign-in, first-run setup, the health check and static assets requires a
   signed-in user. Passwords are hashed with bcrypt and must be at least 10 characters. After five failed sign-ins
   the account is locked for 15 minutes; sign-in is limited to 5 attempts per minute per account and IP address and
-  20 per IP address, and first-run setup to 5 per minute. The response does not reveal whether an account exists.
+  20 per IP address, and first-run setup to 5 per minute. Single sign-on is limited to 300 requests per minute per IP
+  address, two for each sign-in. The response does not reveal whether an account exists.
   First-run setup is available only while there are no users.
 - **Single sign-on (optional):** the authorization code flow with PKCE (`S256`), `state` and `nonce`, with the
   pending sign-in in a short-lived, encrypted, `HttpOnly`, `SameSite=Lax` cookie; each state works once. ID tokens
