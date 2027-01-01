@@ -382,7 +382,7 @@ class WorkspaceBookingTest extends TestCase
         $supervisor->forceFill(['locale' => 'fi'])->save();
         $this->book($plan, '3', ['2027-01-06'], 'room')->assertRedirect();
         $room = $this->office->sent('POST', '/api/suite/bookings')[3];
-        $this->assertSame(['Huone: Nora Newcomer', 'Perehdytys: Nora Newcomer', ['fi']], [$room['title'], $room['source']['title'], $this->headerOf($room, 'Accept-Language')]);
+        $this->assertSame(['Huone: Nora Newcomer', 'Nora Newcomer, perehdytyssuunnitelma', ['fi']], [$room['title'], $room['source']['title'], $this->headerOf($room, 'Accept-Language')]);
         $this->get(route('plans.show', $plan))->assertSeeTextInOrder(['Varattu Tilavarauksesta:', '6.1.2027: Meeting room Aalto']);
 
         // The plan's data for the right of access names them.

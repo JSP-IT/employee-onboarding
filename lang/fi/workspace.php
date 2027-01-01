@@ -58,7 +58,7 @@ return [
         'room' => 'Huone: :name',
     ],
     'booking_notes' => 'Varattu Perehdytys-sovelluksesta uuden työntekijän ensimmäisiksi työpäiviksi: :name (perehdytyssuunnitelma).',
-    'source_title' => 'Perehdytys: :name',
+    'source_title' => ':name, perehdytyssuunnitelma',
     'errors' => [
         'sign_in' => 'Kirjautumisesi Tilavaraukseen on vanhentunut. Kirjaudu uudelleen kertakirjautumisella.',
         'forbidden' => 'Sinulla ei ole oikeutta varata Tilavarauksesta.',

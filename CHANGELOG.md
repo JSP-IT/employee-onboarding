@@ -17,6 +17,8 @@ All notable changes to this project are documented in this file. The format is b
   15 people had signed in from behind the same address.
 - Messages about a date that is too early or too late write the limit in the form of the person's language (8.1.2027, or
   8 Jan 2027), not as 2027-01-08.
+- A desk booking and a document of a newcomer have the name of the app once in Finnish: "Lähde: Perehdytys: <name>,
+  perehdytyssuunnitelma". Before, it came twice.
 
 ### Security
 
