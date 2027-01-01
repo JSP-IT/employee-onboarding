@@ -17,7 +17,7 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, email or 
 
 ![Supervisor dashboard with an onboarding in progress, overdue and unconfirmed tasks, and the supervisor's own open tasks](docs/screenshots/dashboard.png)
 
-> **Status: v0.10.1.** One language and one sign-out with the suite, and an isolated mode for closed networks. A newcomer's expiring documents, such as a hygiene passport or a work permit, followed in the suite's Document Expiry Tracker from the plan's page. See the [changelog](CHANGELOG.md).
+> **Status: v0.11.0.** New employees of Staff Manager are offered for an onboarding plan. One language and one sign-out with the suite, and an isolated mode for closed networks. A newcomer's expiring documents, such as a hygiene passport or a work permit, followed in the suite's Document Expiry Tracker from the plan's page. See the [changelog](CHANGELOG.md).
 
 ## Contents
 
@@ -123,7 +123,7 @@ Use another host port with `HTTP_PORT=8090 docker compose up -d`. Put the applic
 terminates HTTPS when it is reachable from other machines, and set `TRUSTED_PROXIES` to the proxy's address.
 
 Ready-made images for `linux/amd64` and `linux/arm64` are published with each release as
-`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.10.1`, or `0.10` for the latest 0.10 release).
+`ghcr.io/jsp-it/employee-onboarding:<version>` (for example `0.11.0`, or `0.11` for the latest 0.11 release).
 
 ### Sample data
 
@@ -154,13 +154,13 @@ run `docker compose down -v`, which **deletes all data**.
 Requirements: PHP 8.4 or 8.5 with the `intl`, `pdo_sqlite` (or `pdo_pgsql`), `mbstring` and `zlib` extensions, and
 a web server that runs PHP (Apache, nginx with PHP-FPM, Caddy).
 
-1. Download `employee-onboarding-v0.10.1.tar.gz` (or `.zip`) from the
+1. Download `employee-onboarding-v0.11.0.tar.gz` (or `.zip`) from the
    [releases](https://github.com/JSP-IT/employee-onboarding/releases) and check it against `SHA256SUMS`. The archive
    contains the PHP dependencies and the built assets.
 2. Extract it and prepare the application:
 
    ```bash
-   cd employee-onboarding-v0.10.1
+   cd employee-onboarding-v0.11.0
    cp .env.example .env            # then edit APP_URL, APP_ENV=production, APP_DEBUG=false
    php artisan key:generate
    touch database/database.sqlite
