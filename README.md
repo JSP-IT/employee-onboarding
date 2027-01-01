@@ -91,6 +91,8 @@ Runs on your own server with SQLite (or PostgreSQL). No paid services, email or 
 | **Users** (administrator) | **Templates** |
 | ![Finnish supervisor dashboard](docs/screenshots/dashboard-fi.png) | <img src="docs/screenshots/employee-mobile.png" alt="The new employee's view on a phone" width="260"> <img src="docs/screenshots/employee-mobile-fi.png" alt="The new employee's view on a phone in Finnish" width="260"> |
 | **Etusivu**: the dashboard in Finnish | **Employee view** on a phone, in English and Finnish |
+| ![New employees of Staff Manager without an onboarding plan, and those who have one](docs/screenshots/newcomers.png) | |
+| **New employees** from Staff Manager, with a button that fills in the plan (in the suite) | |
 
 ## Quick start
 
