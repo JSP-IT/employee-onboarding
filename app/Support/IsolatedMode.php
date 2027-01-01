@@ -22,6 +22,7 @@ final class IsolatedMode
         'SUITE_INTERNAL_URL' => 'oidc.suite_internal_url',
         'SUITE_BOOKING_URL' => 'oidc.booking_url',
         'SUITE_DOCUMENTS_URL' => 'oidc.documents_url',
+        'SUITE_NEWCOMERS_URL' => 'oidc.newcomers_url',
         'LOG_SLACK_WEBHOOK_URL' => 'logging.channels.slack.url',
         'PAPERTRAIL_URL' => 'logging.channels.papertrail.handler_with.host',
     ];

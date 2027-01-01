@@ -17,13 +17,15 @@ final class PlanBuilder
     /**
      * @param  array{employee_name: string, employee_user_id?: int|null, job_title?: string|null, team?: string|null, start_date: string|CarbonImmutable, supervisor_id: int|null, welcome_message?: string|null}  $attributes
      * @param  iterable<Template>  $templates  in the order their stages are added
+     * @param  array{source_app: string, source_id: string, source_url: string|null}|null  $source  the person of Staff Manager, who has one plan at most
      */
-    public function create(array $attributes, iterable $templates, ?User $createdBy): Plan
+    public function create(array $attributes, iterable $templates, ?User $createdBy, ?array $source = null): Plan
     {
-        return DB::transaction(function () use ($attributes, $templates, $createdBy) {
+        return DB::transaction(function () use ($attributes, $templates, $createdBy, $source) {
             $plan = new Plan($attributes);
             $plan->status = PlanStatus::Active;
             $plan->created_by_id = $createdBy?->id;
+            $plan->forceFill($source ?? []);
             $plan->save();
 
             foreach ($templates as $template) {

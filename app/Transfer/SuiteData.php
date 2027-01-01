@@ -74,8 +74,12 @@ final class SuiteData
                 'completed_at' => '?datetime',
                 'archived_at' => '?datetime',
                 'created_by_id' => '?user',
+                // The person of Staff Manager that the plan was made for. Older exports do not have them.
+                'source_app' => '?string:40',
+                'source_id' => '?string:80',
+                'source_url' => '?url:500',
                 ...$timestamps,
-            ]),
+            ], links: ['source_url'], unique: [['source_app', 'source_id']]),
             new Table('planStages', 'plan_stages', ['plan_id' => 'ref:plans', ...$stage, ...$timestamps]),
             new Table('planTasks', 'plan_tasks', [
                 'plan_id' => 'ref:plans',

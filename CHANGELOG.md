@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- New employees of Staff Manager are offered for an onboarding plan: with `SUITE_NEWCOMERS_URL` and single sign-on,
+  supervisors and administrators see whose employment begins and who has no plan. The form has the person's details
+  ready, and a person checks them and chooses the templates. Each employee has one plan, and a second try opens it. A
+  plan that was made by hand can be connected to the person.
+
 ## [0.10.1] - 2027-01-01
 
 ### Changed

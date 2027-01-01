@@ -261,8 +261,8 @@ docker compose logs app | grep -i isolated
 
 - **A small company on its own**: `docker compose up -d` as in [Quick start](#quick-start). A newcomer without an account
   works too: the supervisor marks the tasks and records the confirmations.
-- **In the suite**: the suite's Compose file sets `OIDC_ISSUER`, `SUITE_URL`, `SUITE_BOOKING_URL` and
-  `SUITE_DOCUMENTS_URL`. The newcomer signs in once and sees their onboarding tasks on the dashboard too.
+- **In the suite**: the suite's Compose file sets `OIDC_ISSUER`, `SUITE_URL`, `SUITE_BOOKING_URL`, `SUITE_DOCUMENTS_URL`
+  and `SUITE_NEWCOMERS_URL`. The newcomer signs in once and sees their onboarding tasks on the dashboard too.
 - **In a closed network**: build the image where there is internet, carry it in as a file and start it with
   `ISOLATED_MODE=true` in `.env`:
 
@@ -283,6 +283,7 @@ Every integration is optional and needs single sign-on. Without the settings not
 | --- | --- | --- | --- |
 | Office Booking | [Desk or room for the first days](#workspace-for-the-first-days), from this app; its status back | The days, a title with the newcomer's name and a link; back: what is free and whether the booking stands | `SUITE_BOOKING_URL` |
 | Document Expiry Tracker | [Document to keep valid](#documents-to-keep-valid), from this app; its status back | Name, category, number, the newcomer as holder, expiry date, responsible person and a link; back: the expiry date and status | `SUITE_DOCUMENTS_URL`, Document Expiry Tracker 0.8.0 or later |
+| Staff Manager | [New employees](#new-employees), to this app | Name, job title, team, work email, first day, supervisor and a link | `SUITE_NEWCOMERS_URL`, Staff Manager 0.4.0 or later |
 | Meeting Minutes, Contract Reminder, Document Expiry Tracker, Business Calendar, Handover Log | [Task into an onboarding](#suite-task-endpoints), to this app; its status back | Title, details, due date, responsible person and a link; back: open, done or cancelled | `SUITE_TASK_URLS` in those apps |
 | Business Calendar, Meeting Minutes | Agenda, from this app | Task deadlines, sessions and first days: title, day and a link | `SUITE_AGENDA_URLS` in those apps |
 | Business Suite | Dashboard, from this app | Figures, today's tasks and first days, and notifications for the bell | This app in the suite |
@@ -635,6 +636,30 @@ without single sign-on, nothing is sent anywhere.
   personal document such as a work permit confidential there. The documents are part of the plan's personal data,
   its JSON export and the suite export; deleting the plan deletes them here, but not in Document Expiry Tracker.
 
+### New employees
+
+With single sign-on and `SUITE_NEWCOMERS_URL` (the internal address of the suite's Staff Manager, 0.4.0 or later),
+supervisors and administrators see the people whose employment begins, so that nobody starts without an onboarding plan.
+
+1. The front page tells how many new employees have no plan. **New employees** in **Onboarding plans** lists those whose
+   first employment began in the last 30 days or begins in the next 180 days: first those without a plan, then the others
+   with a link to their plan.
+2. **Make a plan** opens the form for a new plan with the name, job title, team, first day and supervisor, and with the
+   accounts of the same email addresses. Check the details, choose the templates and create the plan. Nothing is saved
+   before that.
+3. If a plan was made by hand, the list offers it when it has the same name or account. **It is the same person** connects
+   it, and the person is no longer without a plan.
+
+- **One plan for each person.** A second try opens the plan that there is, also when two people make it at the same time.
+  An archived plan counts. When the plan is deleted, the person is offered again.
+- **Your own rights.** The call goes from Employee Onboarding's server with the signed-in person's own access token.
+  Staff Manager gives supervisors their own reports and administrators everyone. When someone else supervises the
+  plan, the list says so and nothing more.
+- **It is a copy.** Later changes in Staff Manager do not change the plan, and the plan changes nothing there. The plan keeps
+  the person's id and link in Staff Manager. They are part of the plan's data, its JSON export and the suite export.
+- **When Staff Manager does not answer**, or the person has no access there, the page tells why, and a plan can be made by
+  hand as before. The call waits at most 5 seconds, and the front page does not wait for it.
+
 ### Suite export and import
 
 `GET /api/suite/export` gives all of the organisation's data as one JSON document (format
@@ -742,7 +767,8 @@ visible only to those who need it, and deletable:
   and role at sign-in. With `SUITE_BOOKING_URL`, a desk or room booked on the plan's page goes to the suite's Office
   Booking with the newcomer's name in its title, only when a supervisor books it. With `SUITE_DOCUMENTS_URL`, a
   document added on the plan's page goes to the suite's Document Expiry Tracker with the newcomer's name as its
-  holder and, when they have an account, their email address as the responsible person.
+  holder and, when they have an account, their email address as the responsible person. With `SUITE_NEWCOMERS_URL`,
+  the new employees' details are read from the suite's Staff Manager, and nothing is sent there but the period.
 - **Logs**: the application log contains errors, not plan contents.
 
 As the controller of the personal data, your organisation decides the retention period and tells its employees how
@@ -776,6 +802,7 @@ All settings are environment variables (or `.env` lines). The most important one
 | `SUITE_INTERNAL_URL` | *(none)* | Address of the suite dashboard for calls from this server, for example `http://portal:8080` inside the suite's Compose network. Empty uses `SUITE_URL`. |
 | `SUITE_BOOKING_URL` | *(none)* | Internal address of the suite's Office Booking, for example `http://office-booking:8080`. With single sign-on, supervisors can book a desk or room for a newcomer's first days on the plan's page. See [Workspace for the first days](#workspace-for-the-first-days). |
 | `SUITE_DOCUMENTS_URL` | *(none)* | Internal address of the suite's Document Expiry Tracker, for example `http://documents:8080`. With single sign-on, supervisors can add a newcomer's expiring documents there from the plan's page. See [Documents to keep valid](#documents-to-keep-valid). |
+| `SUITE_NEWCOMERS_URL` | *(none)* | From version 0.11.0: internal address of the suite's Staff Manager, for example `http://staff:3000`. With single sign-on, supervisors and administrators are offered the new employees there for an onboarding plan. See [New employees](#new-employees). |
 
 Organisation name, the due-soon days and the retention period are changed in **Settings**.
 

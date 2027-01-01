@@ -1,4 +1,5 @@
 @use('App\Support\Format')
+@use('App\Support\SuiteApps')
 <x-app-layout :title="$plan->employee_name">
     <div class="mb-6 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-4">
@@ -39,6 +40,16 @@
                 <dd>{{ $plan->supervisor->name ?? __('plans.no_supervisor') }}</dd>
                 <dt>{{ __('plans.fields.employee_user_id') }}</dt>
                 <dd>{{ $plan->employee?->email ?? __('plans.fields.no_account') }}</dd>
+                @if ($plan->source_id !== null)
+                    <dt>{{ __('newcomers.person') }}</dt>
+                    <dd>
+                        @if ($plan->source_url !== null && auth()->user()->can('manages', $plan))
+                            <a href="{{ $plan->source_url }}" target="_blank" rel="noopener noreferrer">{{ SuiteApps::name((string) $plan->source_app) }} <span aria-hidden="true">↗</span><span class="sr-only"> ({{ __('workspace.new_tab') }})</span></a>
+                        @else
+                            {{ SuiteApps::name((string) $plan->source_app) }}
+                        @endif
+                    </dd>
+                @endif
                 @if ($plan->completed_at)
                     <dt>{{ __('plans.fields.status') }}</dt>
                     <dd>{{ __('plans.completed_on', ['date' => Format::date($plan->completed_at)]) }}@if ($plan->archived_at) · {{ __('plans.archived_on', ['date' => Format::date($plan->archived_at)]) }}@endif</dd>

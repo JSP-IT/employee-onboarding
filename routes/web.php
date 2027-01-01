@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\SetupController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MyTasksController;
+use App\Http\Controllers\NewcomerController;
 use App\Http\Controllers\PlanBookingController;
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\PlanDocumentController;
@@ -48,6 +49,11 @@ Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/my-tasks', MyTasksController::class)->name('tasks.mine');
+
+    // The new people of Staff Manager and their plans (only with SUITE_NEWCOMERS_URL).
+    Route::get('/newcomers', [NewcomerController::class, 'index'])->name('newcomers.index');
+    Route::get('/newcomers/count', [NewcomerController::class, 'count'])->name('newcomers.count');
+    Route::post('/newcomers/connect', [NewcomerController::class, 'connect'])->name('newcomers.connect');
 
     // Plans: access to each plan is checked by PlanPolicy and PlanTaskPolicy.
     Route::resource('plans', PlanController::class);
