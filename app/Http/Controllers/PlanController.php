@@ -9,11 +9,15 @@ use App\Models\Plan;
 use App\Models\Setting;
 use App\Models\Template;
 use App\Models\User;
+use App\Newcomers\Newcomer;
+use App\Newcomers\StaffNewcomers;
+use App\Oidc\Settings;
 use App\Onboarding\PlanBuilder;
 use App\Onboarding\TaskCompletion;
 use App\Support\Search;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -52,14 +56,37 @@ class PlanController extends Controller
         ]);
     }
 
-    public function create(Request $request): View
+    /** With `newcomer`, a person of Staff Manager, the form has their details and the plan is connected to them. */
+    public function create(Request $request, StaffNewcomers $staff): View|RedirectResponse
     {
         Gate::authorize('create', Plan::class);
+        /** @var User $user */
+        $user = $request->user();
+        $id = $request->query('newcomer');
+        $newcomer = null;
+        // A form that came back with a problem has what was typed, so the other app is not asked again.
+        $sealed = $request->old('newcomer');
+        $sealed = is_string($sealed) && (Newcomer::open($sealed, $user)['source_id'] ?? null) === $id ? $sealed : null;
+        if (is_string($id) && $sealed === null && Settings::newcomersEnabled()) {
+            $existing = StaffNewcomers::planFor(StaffNewcomers::APP, $id);
+            if ($existing !== null) {
+                return $this->existing($user, $existing);
+            }
+            $newcomer = $staff->list($request)->find($id);
+            if ($newcomer === null) {
+                // The list tells why: the app does not answer, or the person is not there any more.
+                return redirect()->route('newcomers.index')->with('error', __('newcomers.not_found', ['app' => StaffNewcomers::appName()]));
+            }
+        }
 
         return view('plans.create', [
-            'plan' => new Plan(['start_date' => CarbonImmutable::today()->next(CarbonImmutable::MONDAY), 'supervisor_id' => $request->user()->id]),
+            'plan' => $newcomer !== null ? StaffNewcomers::draft($newcomer, $user)
+                : new Plan(['start_date' => CarbonImmutable::today()->next(CarbonImmutable::MONDAY), 'supervisor_id' => $user->id]),
+            'newcomer' => $newcomer,
+            'sealed' => $sealed ?? $newcomer?->seal($user),
+            'supervisorFound' => $newcomer !== null && StaffNewcomers::supervisor($newcomer) !== null,
             'templates' => Template::query()->active()->withCount('tasks')->orderBy('name')->get(),
-        ] + $this->formOptions($request->user()));
+        ] + $this->formOptions($user));
     }
 
     public function store(Request $request, PlanBuilder $builder): RedirectResponse
@@ -73,9 +100,28 @@ class PlanController extends Controller
         // The templates are added in the order they are listed on the form.
         $templates = Template::query()->whereIn('id', $templateIds)->orderBy('name')->get();
 
-        $plan = $builder->create($data, $templates, $request->user());
+        /** @var User $user */
+        $user = $request->user();
+        $source = null;
+        if ($request->filled('newcomer')) {
+            $sealed = $request->string('newcomer')->value();
+            $source = Newcomer::open($sealed, $user) ?? throw ValidationException::withMessages(['newcomer' => __('newcomers.stale_form')]);
+            $existing = StaffNewcomers::planFor($source['source_app'], $source['source_id']);
+            if ($existing !== null) {
+                return $this->existing($user, $existing);
+            }
+        }
 
-        return redirect()->route('plans.show', $plan)->with('status', __('plans.created'));
+        try {
+            $plan = $builder->create($data, $templates, $user, $source);
+        } catch (UniqueConstraintViolationException $e) {
+            // The same person's form sent at the same time from another page: that one made the plan.
+            $existing = $source === null ? null : StaffNewcomers::planFor($source['source_app'], $source['source_id']);
+
+            return $existing === null ? throw $e : $this->existing($user, $existing);
+        }
+
+        return redirect()->route('plans.show', $plan)->with('status', $source === null ? __('plans.created') : __('newcomers.created', ['name' => $plan->employee_name]));
     }
 
     public function show(Request $request, Plan $plan, Workspace $workspace, NewcomerDocuments $documents): View
@@ -178,6 +224,14 @@ class PlanController extends Controller
         ])->save();
 
         return redirect()->route('plans.show', $plan)->with('status', __('plans.restored'));
+    }
+
+    /** The person has a plan already: it opens, when the user may see it, and no other is made. */
+    private function existing(User $user, Plan $plan): RedirectResponse
+    {
+        return $user->can('view', $plan)
+            ? redirect()->route('plans.show', $plan)->with('status', __('newcomers.has_plan'))
+            : redirect()->route('newcomers.index')->with('error', __('newcomers.has_plan_elsewhere'));
     }
 
     /** @return array<string, mixed> */

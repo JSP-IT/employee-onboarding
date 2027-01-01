@@ -24,6 +24,7 @@ final class PersonalData
             'job_title' => $plan->job_title,
             'team' => $plan->team,
             'start_date' => $plan->start_date->toDateString(),
+            'person_in_another_app' => $plan->source_id === null ? null : ['app' => $plan->source_app, 'id' => $plan->source_id, 'url' => $plan->source_url],
             'supervisor' => $plan->supervisor?->name,
             'welcome_message' => $plan->welcome_message,
             'status' => $plan->status->value,

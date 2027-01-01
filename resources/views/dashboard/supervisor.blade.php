@@ -1,3 +1,4 @@
+@use('App\Oidc\Settings')
 @use('App\Support\Format')
 <x-app-layout :title="__('dashboard.title')">
     <x-page-header :title="__('dashboard.title')" :subtitle="__('dashboard.subtitle', ['date' => Format::date($today)])">
@@ -5,6 +6,13 @@
             <a href="{{ route('plans.create') }}" class="btn btn-primary">+ {{ __('plans.new') }}</a>
         </x-slot:actions>
     </x-page-header>
+
+    {{-- resources/js/app.js asks Staff Manager after the page has appeared, so that it never waits for the other app. --}}
+    @if (Settings::newcomersEnabled())
+        <p class="alert alert-info mb-6" role="status" data-newcomers="{{ route('newcomers.count') }}" hidden>
+            <span data-newcomers-text></span> <a href="{{ route('newcomers.index') }}">{{ __('newcomers.show') }}</a>
+        </p>
+    @endif
 
     <section aria-labelledby="summary-heading" class="mb-8">
         <h2 id="summary-heading" class="sr-only">{{ __('dashboard.summary') }}</h2>

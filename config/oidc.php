@@ -49,6 +49,10 @@ return [
     // page. Empty hides it.
     'documents_url' => rtrim(trim((string) env('SUITE_DOCUMENTS_URL', '')), '/'),
 
+    // Internal address of Staff Manager in Business Suite, e.g. http://staff:3000. With single sign-on the new people
+    // there are offered for an onboarding plan. Empty hides them.
+    'newcomers_url' => rtrim(trim((string) env('SUITE_NEWCOMERS_URL', '')), '/'),
+
     // Seconds that the provider's discovery document and signing keys are cached.
     'cache_seconds' => 300,
 ];

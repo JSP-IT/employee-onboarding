@@ -122,6 +122,7 @@ class SuiteTransferTest extends TestCase
         $plan = Plan::query()->forceCreate([
             'employee_name' => 'Laura Mäkinen', 'employee_user_id' => $laura->id, 'job_title' => 'Asiantuntija', 'team' => '', 'start_date' => '2026-12-07',
             'supervisor_id' => $maija->id, 'welcome_message' => 'Tervetuloa!', 'status' => PlanStatus::Active, 'created_by_id' => $admin->id,
+            'source_app' => 'staff-manager', 'source_id' => 'employee:7', 'source_url' => 'https://staff.old.example/employees/7',
         ]);
         $first = PlanStage::query()->forceCreate(['plan_id' => $plan->id, 'name' => 'Ensimmäinen päivä', 'position' => 1]);
         $second = PlanStage::query()->forceCreate(['plan_id' => $plan->id, 'name' => 'Ensimmäinen viikko', 'description' => 'Tutustuminen', 'position' => 2]);
@@ -251,6 +252,7 @@ class SuiteTransferTest extends TestCase
         $this->assertSame([$plan->id, $first['users'][2]['ref'], $first['users'][1]['ref'], $first['users'][0]['ref'], '2026-12-07', 'active', ''], [
             $exported['id'], $exported['employeeUser'], $exported['supervisor'], $exported['createdBy'], $exported['startDate'], $exported['status'], $exported['team'],
         ]);
+        $this->assertSame(['staff-manager', 'employee:7', 'https://staff.old.example/employees/7'], [$exported['sourceApp'], $exported['sourceId'], $exported['sourceUrl']]);
         $sent = $first['data']['planTasks'][2];
         $this->assertSame(['meeting-minutes', 'https://meetings.old.example/meetings/12', 'meeting-minutes:action:7:employee-onboarding', $first['users'][1]['ref']], [
             $sent['sourceApp'], $sent['sourceUrl'], $sent['idempotencyKey'], $sent['idempotencyUser'],
@@ -384,6 +386,11 @@ class SuiteTransferTest extends TestCase
             'an invalid document id' => fn (array $d) => array_replace_recursive($d, ['data' => ['planDocuments' => [0 => ['documentId' => 'two words']]]]),
             'an unknown document status' => fn (array $d) => array_replace_recursive($d, ['data' => ['planDocuments' => [0 => ['status' => 'fine']]]]),
             'a document link that is not a web address' => fn (array $d) => array_replace_recursive($d, ['data' => ['planDocuments' => [0 => ['url' => 'javascript:alert(1)']]]]),
+            'two plans of the same person' => function (array $d) {
+                $d['data']['plans'][] = ['id' => 999] + $d['data']['plans'][0];
+
+                return $d;
+            },
             'a duplicate document key' => function (array $d) {
                 $d['data']['planDocuments'][] = ['id' => 999, 'documentId' => '58'] + $d['data']['planDocuments'][0];
 
@@ -433,7 +440,10 @@ class SuiteTransferTest extends TestCase
             ['from' => 'https://meetings.old', 'to' => 'https://wrong.example'],
             ['from' => 'https://booking.old.example', 'to' => 'https://booking.new.example'],
             ['from' => 'https://documents.old.example', 'to' => 'https://docs.new.example/d'],
+            ['from' => 'https://staff.old.example', 'to' => 'https://staff.new.example'],
         ])->assertOk();
+
+        $this->assertSame('https://staff.new.example/employees/7', Plan::query()->where('source_id', 'employee:7')->sole()->source_url);
 
         $this->assertSame('https://docs.new.example/d/documents/57', PlanDocument::query()->sole()->url);
 

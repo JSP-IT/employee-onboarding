@@ -59,6 +59,11 @@ denial of service through a single request.
   the same way, and only `http` and `https` links are kept. Only the plan's supervisor and administrators can add or
   remove documents, and only while the plan is not archived; the status is asked only for them, at most once a
   minute for each document. The form's random key makes adding idempotent.
+- **New employees from Staff Manager (optional, `SUITE_NEWCOMERS_URL`):** the call goes from the server with the
+  person's own token (kept as above), waits at most 5 seconds and does not follow redirects, and the answer is checked in
+  the same way. Only supervisors and administrators can ask. The form for a plan carries the reference to the person
+  encrypted and bound to the user, so nobody can take a person whom Staff Manager did not show to them. The database
+  allows one plan for each person.
 - **Suite bar (optional, `SUITE_URL` with single sign-on):** the server asks the suite dashboard for the bell and
   the administrators' messages with the person's own access token (kept as above), waits at most 3 seconds and does
   not follow redirects. The dashboard's answer is checked (types, lengths, `http` and `https` links only, the

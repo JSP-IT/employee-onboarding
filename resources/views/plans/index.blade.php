@@ -1,7 +1,11 @@
+@use('App\Oidc\Settings')
 @use('App\Support\Format')
 <x-app-layout :title="__('plans.title')">
     <x-page-header :title="__('plans.title')" :subtitle="__('plans.subtitle')">
         <x-slot:actions>
+            @if (Settings::newcomersEnabled())
+                <a href="{{ route('newcomers.index') }}" class="btn btn-secondary">{{ __('newcomers.title') }}</a>
+            @endif
             <a href="{{ route('plans.create') }}" class="btn btn-primary">+ {{ __('plans.new') }}</a>
         </x-slot:actions>
     </x-page-header>

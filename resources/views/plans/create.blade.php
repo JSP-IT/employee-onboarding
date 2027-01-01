@@ -1,8 +1,24 @@
+@use('App\Newcomers\StaffNewcomers')
+@use('App\Oidc\Settings')
 <x-app-layout :title="__('plans.create_title')">
     <x-page-header :title="__('plans.create_title')" :subtitle="__('plans.create_intro')" />
     <form method="POST" action="{{ route('plans.store') }}" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]" novalidate>
         @csrf
         <div class="card card-body space-y-4">
+            @if ($sealed)
+                <div class="rounded-lg bg-brand-50 p-4 text-sm text-slate-800" data-from-staff>
+                    <p>{{ __('newcomers.from', ['app' => StaffNewcomers::appName()]) }}</p>
+                    @if ($newcomer?->supervisorName !== null && auth()->user()->isAdmin() && ! $supervisorFound)
+                        <p class="mt-1">{{ __('newcomers.supervisor_there', ['app' => StaffNewcomers::appName(), 'name' => $newcomer->supervisorName]) }}</p>
+                    @endif
+                </div>
+                <input type="hidden" name="newcomer" value="{{ $sealed }}">
+            @elseif (Settings::newcomersEnabled())
+                <p class="text-sm"><a href="{{ route('newcomers.index') }}">{{ __('newcomers.title') }} →</a></p>
+            @endif
+            @error('newcomer')
+                <p class="alert alert-error" role="alert">{{ $message }} <a href="{{ route('newcomers.index') }}">{{ __('newcomers.title') }}</a></p>
+            @enderror
             @include('plans._form')
         </div>
         <fieldset class="card card-body space-y-3 self-start">

@@ -90,6 +90,18 @@ final class Settings
         return self::enabled() && self::documentsUrl() !== '';
     }
 
+    /** Internal address of Staff Manager (SUITE_NEWCOMERS_URL) without a trailing slash, or an empty string. */
+    public static function newcomersUrl(): string
+    {
+        return self::outbound('oidc.newcomers_url');
+    }
+
+    /** The new people of Staff Manager are offered: single sign-on (for the person's own token) and its address. */
+    public static function newcomersEnabled(): bool
+    {
+        return self::enabled() && self::newcomersUrl() !== '';
+    }
+
     /** The application's public base URL (APP_URL) without a trailing slash. */
     public static function baseUrl(): string
     {
@@ -163,6 +175,11 @@ final class Settings
             $problems[] = 'SUITE_DOCUMENTS_URL takes the address of one app.';
         } elseif (self::documentsUrl() !== '' && ! self::isHttpUrl(self::documentsUrl())) {
             $problems[] = 'SUITE_DOCUMENTS_URL must start with https:// or http://.';
+        }
+        if (str_contains(self::newcomersUrl(), ',')) {
+            $problems[] = 'SUITE_NEWCOMERS_URL takes the address of one app.';
+        } elseif (self::newcomersUrl() !== '' && ! self::isHttpUrl(self::newcomersUrl())) {
+            $problems[] = 'SUITE_NEWCOMERS_URL must start with https:// or http://.';
         }
 
         return $problems;

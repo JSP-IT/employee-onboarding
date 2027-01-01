@@ -25,6 +25,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable $start_date
  * @property int|null $supervisor_id
  * @property string|null $welcome_message
+ * @property string|null $source_app The Business Suite app that has the person the plan was made for (see App\Newcomers\StaffNewcomers).
+ * @property string|null $source_id The person's id in that app. One plan for each.
+ * @property string|null $source_url The address of the person's page in that app (http or https).
  * @property PlanStatus $status
  * @property CarbonImmutable|null $completed_at
  * @property CarbonImmutable|null $archived_at

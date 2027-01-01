@@ -39,6 +39,20 @@ document.addEventListener('change', (event) => {
 });
 updateConditionalFields();
 
+// How many new people of Staff Manager have no plan, on the front page of supervisors. Without an answer nothing shows.
+const newcomers = document.querySelector('[data-newcomers]');
+if (newcomers) {
+    fetch(newcomers.dataset.newcomers, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
+        .then((response) => (response.status === 200 ? response.json() : null))
+        .then((answer) => {
+            if (answer && typeof answer.text === 'string') {
+                newcomers.querySelector('[data-newcomers-text]').textContent = answer.text;
+                newcomers.hidden = false;
+            }
+        })
+        .catch(() => {});
+}
+
 // The suite bar of Business Suite: the bell with the unread notifications and the administrators' messages.
 // After the page has appeared it asks GET /suite-bar (3 seconds at most), then again every five minutes while the tab
 // is visible. Without an answer nothing shows: the link back to the dashboard stays as it is.
