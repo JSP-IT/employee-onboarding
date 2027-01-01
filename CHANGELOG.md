@@ -15,6 +15,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - Single sign-on lets a large office in: 300 requests a minute from one network address instead of 30, which was full after
   15 people had signed in from behind the same address.
+- Messages about a date that is too early or too late write the limit in the form of the person's language (8.1.2027, or
+  8 Jan 2027), not as 2027-01-08.
 
 ### Security
 
