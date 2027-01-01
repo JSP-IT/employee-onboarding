@@ -52,5 +52,9 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(20)->by($request->ip()),
         ]);
         RateLimiter::for('setup', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+        // Single sign-on: the provider checks the passwords, so this only stops a flood. A sign-in takes two requests, and a
+        // large office signs in from one network address in the same minutes of the morning. Behind a reverse proxy the
+        // address is the person's own only with TRUSTED_PROXIES; without it everybody shares the proxy's.
+        RateLimiter::for('sso', fn (Request $request) => Limit::perMinute(300)->by($request->ip()));
     }
 }

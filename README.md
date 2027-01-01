@@ -762,7 +762,7 @@ All settings are environment variables (or `.env` lines). The most important one
 | `DB_DATABASE` | `/data/database.sqlite` (Docker) | SQLite file or PostgreSQL database name. |
 | `SESSION_LIFETIME` | `120` | Minutes of inactivity before signing out. |
 | `SESSION_SECURE_COOKIE` | `false` | Set to `true` behind HTTPS. |
-| `TRUSTED_PROXIES` | *(none)* | Reverse proxy addresses (comma-separated, or `*`). |
+| `TRUSTED_PROXIES` | *(none)* | Reverse proxy addresses (comma-separated, or `*`). Without it everybody behind the proxy shares one address in the sign-in limits. |
 | `SEED_DEMO_DATA` | `false` | Docker: add the sample data to an empty database at start-up. |
 | `RUN_MIGRATIONS` | `true` | Docker: run database migrations at start-up. |
 | `HTTP_PORT` | `8080` | Compose: host port of the application. |

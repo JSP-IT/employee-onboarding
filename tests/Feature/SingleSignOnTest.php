@@ -486,6 +486,32 @@ class SingleSignOnTest extends TestCase
         $this->get('/auth/oidc/login')->assertStatus(503)->assertSee(__('sso.unavailable'));
     }
 
+    public function test_a_large_office_signs_in_from_one_address_and_there_still_is_a_limit(): void
+    {
+        $this->enable();
+        config(['app.trusted_proxies' => '*']);
+        (new AppServiceProvider($this->app))->boot();
+        $this->withHeader('X-Forwarded-For', '203.0.113.7');
+
+        for ($i = 1; $i <= 30; $i++) {
+            $this->start();
+            $this->assertNotSame(429, $this->get('/auth/oidc/callback')->getStatusCode());
+        }
+        $this->signIn($this->provider->person('sub-31', 'person31@example.com', 'admin'))->assertOk();
+        $this->assertAuthenticated();
+
+        // 62 requests so far, of 300 in a minute.
+        for ($i = 63; $i <= 300; $i++) {
+            $this->assertNotSame(429, $this->get('/auth/oidc/login')->getStatusCode());
+        }
+        $this->get('/auth/oidc/login')->assertTooManyRequests();
+        $this->get('/auth/oidc/callback')->assertTooManyRequests();
+
+        // The address is the one that the proxy tells, so another office is not held up.
+        $this->withHeader('X-Forwarded-For', '203.0.113.8');
+        $this->assertNotSame(429, $this->get('/auth/oidc/login')->getStatusCode());
+    }
+
     public function test_settings_that_cannot_work_stop_the_application(): void
     {
         $boot = fn () => (new AppServiceProvider($this->app))->boot();
